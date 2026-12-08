@@ -1,0 +1,5 @@
+significance: patch
+type: fix
+entry: Resolved an issue where a page opened with `eventDisplay=month` in its
+  URL showed the events archive instead of its content and logged PHP warnings.
+timestamp: 2026-12-08T17:00:00.000Z

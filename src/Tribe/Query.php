@@ -47,7 +47,7 @@ class Tribe__Events__Query {
 		$tec_post_types   = [ TEC::POSTTYPE, Venue::POSTTYPE, Organizer::POSTTYPE ];
 
 		if ( $is_main_query ) {
-			if ( $query->is_single() && count( array_intersect( $query_post_types, $tec_post_types ) ) === 0 ) {
+			if ( $query->is_singular() && count( array_intersect( $query_post_types, $tec_post_types ) ) === 0 ) {
 				// Do not modify a single query for a non-TEC post type.
 				return;
 			}
