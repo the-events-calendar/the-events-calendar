@@ -107,14 +107,53 @@ jobs:
         id: zip
         if: inputs.zip-url != ''
         env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
           ZIP_URL: ${{ inputs.zip-url }}
           VERSION: ${{ inputs.version }}
           NAME: ${{ inputs.zip-name || github.event.repository.name }}
         run: |
           set -euo pipefail
+          puprc="$RUNNER_TEMP/puprc.json"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/.puprc?ref=$TARGET" > "$puprc"
+          # Match release-plan.sh: the first root PHP version file, not the first version entry.
+          main_file=$(jq -r '[.paths.versions[]?.file | select(test("^[^/]+\\.php$"))] | first // empty' "$puprc")
+          if ! [[ "$main_file" =~ ^[A-Za-z0-9._-]+\.php$ ]]; then
+            echo "::error::.puprc at $TARGET lists no plain root-level PHP file under paths.versions, got '$main_file'."
+            exit 1
+          fi
+          expected_name=$(jq -r '.zip_name // empty' "$puprc")
+          expected_name="${expected_name:-${GITHUB_REPOSITORY##*/}}"
+          if ! [[ "$expected_name" =~ ^[A-Za-z0-9._-]+$ ]] || [ "$NAME" != "$expected_name" ]; then
+            echo "::error::zip-name '$NAME' does not match .puprc at $TARGET ('$expected_name')."
+            exit 1
+          fi
           zip="$NAME.$VERSION.zip"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 600 \
             --output "$GITHUB_WORKSPACE/$zip" "$ZIP_URL"
+          unzip -tq "$GITHUB_WORKSPACE/$zip"
+          main="$NAME/$main_file"
+          if [ "$(unzip -Z1 "$GITHUB_WORKSPACE/$zip" | grep -Fxc -e "$main" || true)" != 1 ]; then
+            echo "::error::$zip must contain exactly one $main, the plugin's main file."
+            exit 1
+          fi
+          # Finish extraction before parsing so an early reader exit cannot hide unzip errors.
+          unzip -p "$GITHUB_WORKSPACE/$zip" "$main" > "$RUNNER_TEMP/main.php"
+          # Match WordPress get_file_data(): the first header in 8 KiB, with header-comment cleanup.
+          if ! python3 -c '
+          import os, re, sys
+          with open(sys.argv[1], "rb") as source:
+              data = source.read(8192).replace(b"\r", b"\n")
+          match = re.search(rb"^(?:[ \t]*(<\?(?:php)?))?[ \t/*#@]*Version:(.*)$", data, re.I | re.M)
+          # WordPress versions disagree on bare short tags: reject the first candidate, never skip it.
+          if match and match[1] == b"<?":
+              sys.exit(1)
+          version = re.sub(rb"\s*(?:\*/|\?>).*", b"", match[2]).strip(b" \t\n\r\0\x0b") if match else b""
+          sys.exit(version != os.environ["VERSION"].encode("ascii"))
+          ' "$RUNNER_TEMP/main.php"; then
+            echo "::error::$zip is not version $VERSION: $main does not say 'Version: $VERSION'."
+            exit 1
+          fi
           echo "path=$zip" >> "$GITHUB_OUTPUT"
 
       - name: Write the notes
