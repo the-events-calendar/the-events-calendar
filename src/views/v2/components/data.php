@@ -9,7 +9,7 @@
  *
  * @link    http://evnt.is/1aiy
  *
- * @version 5.0.0
+ * @version 6.18.5.1
  * @var string                               $view_slug The slug of the view currently being rendered.
  * @var Tribe\Events\Views\V2\View_Interface $view      The View instance that is being rendered.
  *
@@ -54,11 +54,46 @@ $data = apply_filters( 'tribe_events_views_v2_view_data', $data, $view_slug, $vi
  * view data JSON passed into the manager.
  *
  * @since 5.5.0
+ * @since 6.18.5.1 Defaults to `JSON_HEX_TAG | JSON_HEX_AMP`, which are always added to the options the filter returns.
  *
  * @param int                                  $options   The Options passed into the json_encode.
  */
-$json_options = apply_filters( 'tribe_events_views_v2_view_data_json_encode_options', 0 );
+$hex_options  = JSON_HEX_TAG | JSON_HEX_AMP;
+$json_options = apply_filters( 'tribe_events_views_v2_view_data_json_encode_options', $hex_options );
+$json_options = is_numeric( $json_options ) ? absint( $json_options ) | $hex_options : $hex_options;
+$json         = wp_json_encode( $data, $json_options );
+
+/*
+ * Brackets inside JSON strings are printed as `\u005b` and `\u005d`; JSON array brackets stay as they are.
+ */
+if ( is_string( $json ) ) {
+	$json = preg_replace_callback(
+		'/"(?:[^"\\\\]++|\\\\.)*+"/',
+		static fn( array $matches ): string => str_replace( [ '[', ']' ], [ '\u005b', '\u005d' ], $matches[0] ),
+		$json
+	);
+}
+
+/*
+ * A failed encode, or a regex that hit a PCRE limit, leaves no JSON to print. The view scripts read the breakpoints
+ * from this data, and throw when they are missing, so print those alone.
+ */
+if ( ! is_string( $json ) ) {
+	do_action(
+		'tribe_log',
+		'error',
+		'The View data could not be encoded; only its breakpoints were printed.',
+		[
+			'view'       => $view_slug,
+			'json_error' => json_last_error_msg(),
+			'pcre_error' => preg_last_error(),
+		]
+	);
+
+	$breakpoints = $data['breakpoints'] ?? [];
+	$json        = wp_json_encode( [ 'breakpoints' => is_array( $breakpoints ) ? array_filter( $breakpoints, 'is_numeric' ) : [] ] );
+}
 ?>
 <script data-js="tribe-events-view-data" type="application/json">
-	<?php echo wp_json_encode( $data, $json_options ); ?>
+	<?php echo $json; // phpcs:ignore StellarWP.XSS.EscapeOutput.OutputNotEscaped -- JSON encoded above, with tags, ampersands and brackets in its strings hex-encoded. ?>
 </script>

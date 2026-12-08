@@ -1,5 +1,12 @@
 # Changelog
 
+### [6.18.5.1] 2026-12-03
+
+* Security - Hardened the rendering of the calendar views and the Calendar Embeds page. Props to AndrewN for reporting.
+* Security - Improved the handling of Venue and Organizer details. Props to Kang MinSeok (AhnLab) for reporting.
+* Tweak - Changed views: `v2/components/data`
+* Language - 0 new strings added, 12 updated, 0 fuzzied, and 0 obsoleted.
+
 ### [6.18.5] 2026-11-25
 
 * Fix - Corrected the domain sent with license validation and plugin download requests on multisite networks whose network site address was saved without http:// or https://, so licenses validate instead of failing with "missing a valid domain".

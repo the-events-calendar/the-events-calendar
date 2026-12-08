@@ -27,20 +27,22 @@ The script will:
 * replace calls to the `tribe_asset` function with calls to the `tec_asset()` function.
 * replace calls to the `tribe_assets` function with calls to the `tec_assets()` function.
 
-If you did not already, install the `bin/source-updater` script dependencies:
+The scripts live in the monorepo's `tools/source-updater/` and use the root dev dependencies. Run the commands below from this plugin's directory.
+On PHP 8.6, the root autoloader may print deprecation notices from dev dependencies before the result; they do not indicate a source-updater failure.
+If you did not already, install the root dev dependencies:
 
 ```bash
-(cd bin/source-updater && composer i)
+(cd ../.. && composer install)
 ```
 
 Test the changes that would be applied by the update script:
 ```bash
-bin/source-updater/vendor/bin/rector process --config=bin/source-updater/rector.php ./src --dry-run
+../../vendor/bin/rector process --config=../../tools/source-updater/rector.php ./src --dry-run
 ```
 
 Apply the changes to the source code:
 ```bash
-bin/source-updater/vendor/bin/rector process --config=bin/source-updater/rector.php ./src
+../../vendor/bin/rector process --config=../../tools/source-updater/rector.php ./src
 ```
 
 ## Test scripts
@@ -48,13 +50,13 @@ bin/source-updater/vendor/bin/rector process --config=bin/source-updater/rector.
 Scan the source directory to find assets registered using the `tec_asset` or `tec_assets` function that are not available:
 
 ```bash
-php bin/source-updater/find-broken-assets.php ./src
+php ../../tools/source-updater/find-broken-assets.php ./src
 ```
 
 Scan a directory to find any asset registration (done using any `wp_`, `tribe_`, or `tec_` function)  that requires a handle as a dependency:
 
 ```bash
-php bin/source-updater/find-dependants.php tribe-events-admin ./..
+php ../../tools/source-updater/find-dependants.php tribe-events-admin ./src
 ```
 
 Scan the `src/resources/images` directory and find whether images are used or not and, if used, report what files are

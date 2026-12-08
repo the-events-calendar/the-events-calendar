@@ -83,6 +83,7 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Venue
 	 * @since 6.15.3 Added password protection check.
 	 * @since 6.17.2 Added validation for event parameter.
 	 * @since 6.17.3.1 Constrained the query to the posts readable by the current user.
+	 * @since 6.18.5.1 Left password-protected venues the requester cannot read out of the search matches.
 	 */
 	public function get( WP_REST_Request $request ) {
 		// Validate event parameter if provided.
@@ -132,7 +133,7 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Venue
 
 			/** @var Tribe__Events__Venue $linked_post */
 			$linked_post = tribe( 'tec.linked-posts.venue' );
-			$matches     = $linked_post->find_like( $args['s'] );
+			$matches     = $this->filter_out_password_protected_matches( $linked_post->find_like( $args['s'] ), $request );
 			unset( $args['s'] );
 
 			// An empty `post__in` would be ignored: use an ID that cannot match instead.

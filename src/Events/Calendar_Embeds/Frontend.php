@@ -13,6 +13,7 @@ use TEC\Common\Contracts\Container;
 use TEC\Common\Contracts\Provider\Controller as Controller_Contract;
 use Tribe\Events\Views\V2\Assets as Event_Assets;
 use TEC\Common\StellarWP\Assets\Asset;
+use TEC\Events\Traits\Neutralizes_Shortcodes;
 use Tribe__Events__Main as TEC;
 
 /**
@@ -23,6 +24,7 @@ use Tribe__Events__Main as TEC;
  * @package TEC\Events\Calendar_Embeds
  */
 class Frontend extends Controller_Contract {
+	use Neutralizes_Shortcodes;
 
 	/**
 	 * The template.
@@ -152,6 +154,7 @@ class Frontend extends Controller_Contract {
 	 * @since 6.11.0
 	 * @since 6.15.14 Change content template name to 'embed-content' to avoid potential conflicts.
 	 * @since 6.17.5 Made the parameter and return non-strict; `the_content` often carries null.
+	 * @since 6.18.5.1 Encodes the shortcode brackets in the returned HTML.
 	 *
 	 * @param string $content The content.
 	 *
@@ -168,7 +171,7 @@ class Frontend extends Controller_Contract {
 
 		$calendar_embed_id = get_the_ID();
 
-		return $this->template->template(
+		$html = $this->template->template(
 			'embed-content',
 			[
 				'calendar_embed_id' => $calendar_embed_id,
@@ -177,6 +180,13 @@ class Frontend extends Controller_Contract {
 			],
 			false
 		);
+
+		// The template returns false when it is not found or a filter stops it.
+		if ( ! is_string( $html ) ) {
+			return $html;
+		}
+
+		return $this->neutralize_shortcodes( $html );
 	}
 
 	/**

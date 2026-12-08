@@ -1,1 +1,0 @@
-<?php return ' AND ( (  tribe_event_status_filterbar_alias.meta_value NOT IN (\'canceled,postponed\')   ) AND  tribe_event_status_filterbar_alias.meta_value = \'\'  OR  tribe_event_status_filterbar_alias.meta_value IS NULL ) ';

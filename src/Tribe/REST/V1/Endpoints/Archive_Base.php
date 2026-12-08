@@ -340,6 +340,60 @@ abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 	}
 
 	/**
+	 * Removes from the posts matching a search the password-protected ones the requester cannot read.
+	 *
+	 * The search runs over the fields a post password hides, so a protected post stays among the matches
+	 * only when the requester can read its protected content: users who can edit it, and requests that
+	 * carry its password.
+	 *
+	 * @since 6.18.5.1
+	 *
+	 * @param array<int>|false $post_ids The IDs of the posts matching the search, `false` when none did.
+	 * @param WP_REST_Request  $request  The request the search is made for.
+	 *
+	 * @return array<int> The IDs of the matching posts whose protected content the requester can read.
+	 */
+	protected function filter_out_password_protected_matches( $post_ids, WP_REST_Request $request ): array {
+		$post_type_object = get_post_type_object( $this->post_type );
+
+		if ( ! is_array( $post_ids ) || ! $post_ids || ! $post_type_object instanceof WP_Post_Type ) {
+			return [];
+		}
+
+		_prime_post_caches( $post_ids, false, false );
+
+		$edit_cap        = $post_type_object->cap->edit_post;
+		$rest_controller = new WP_REST_Posts_Controller( $this->post_type );
+
+		$readable = array_filter(
+			$post_ids,
+			static function ( $post_id ) use ( $request, $rest_controller, $edit_cap ) {
+				$post = get_post( $post_id );
+
+				if ( ! $post instanceof WP_Post ) {
+					return false;
+				}
+
+				if ( ! post_password_required( $post ) ) {
+					return true;
+				}
+
+				if ( current_user_can( $edit_cap, $post->ID ) ) {
+					return true;
+				}
+
+				/*
+				 * The route declares no `password` argument, so the value can arrive as an array. A non-string
+				 * password cannot match a post password, and `hash_equals()` would throw on it.
+				 */
+				return is_string( $request['password'] ) && $rest_controller->can_access_password_content( $post, $request );
+			}
+		);
+
+		return array_values( $readable );
+	}
+
+	/**
 	 * Filters a list of post stati returning only those accessible by the current user for the post type
 	 * managed by the endpoint.
 	 *

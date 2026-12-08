@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: The Events Calendar 6.18.4.1\n"
+"Project-Id-Version: The Events Calendar 6.18.5\n"
 "Report-Msgid-Bugs-To: https://evnt.is/191x\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T20:22:41+00:00\n"
+"POT-Creation-Date: 2026-12-03T17:34:46+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: the-events-calendar\n"
@@ -9691,9 +9691,9 @@ msgstr ""
 
 #: src/Tribe/REST/V1/Endpoints/Archive_Category.php:97
 #: src/Tribe/REST/V1/Endpoints/Archive_Event.php:527
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:251
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:252
 #: src/Tribe/REST/V1/Endpoints/Archive_Tag.php:114
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:251
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:252
 msgid "The archive page to return"
 msgstr ""
 
@@ -9843,28 +9843,28 @@ msgstr ""
 msgid "Returns all the organizers matching the search criteria"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:259
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:260
 msgid "The number of organizers to return on each page"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:265
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:266
 msgid "Organizers should contain the specified string in the title, description or custom fields"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:271
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:272
 msgid "Organizers should be related to this event"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:276
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:277
 msgid "Organizers should have events associated to them"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:281
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:282
 msgid "Organizers should have upcoming events associated to them"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:290
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:290
+#: src/Tribe/REST/V1/Endpoints/Archive_Organizer.php:291
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:291
 #: src/Tribe/REST/V1/Endpoints/Single_Organizer.php:288
 msgid "The organizer post status"
 msgstr ""
@@ -9885,23 +9885,23 @@ msgstr ""
 msgid "Returns all the venues matching the search criteria"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:259
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:260
 msgid "The number of venues to return on each page"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:265
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:266
 msgid "Venues should contain the specified string in the title, description or custom fields"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:271
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:272
 msgid "Venues should be related to this event"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:276
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:277
 msgid "Venues should have events associated to them"
 msgstr ""
 
-#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:281
+#: src/Tribe/REST/V1/Endpoints/Archive_Venue.php:282
 msgid "Venues should have upcoming events associated to them"
 msgstr ""
 

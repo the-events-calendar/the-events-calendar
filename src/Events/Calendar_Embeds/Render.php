@@ -8,6 +8,7 @@
 
 namespace TEC\Events\Calendar_Embeds;
 
+use TEC\Events\Views\Embedded_View_Safety;
 use Tribe\Utils\Taxonomy;
 use Tribe\Events\Views\V2\Manager as Views_Manager;
 use Tribe\Events\Views\V2\Theme_Compatibility;
@@ -494,6 +495,7 @@ class Render {
 	 * Renders the HTML.
 	 *
 	 * @since 6.11.0
+	 * @since 6.18.5.1 The view context leaves out the `view_data` readers.
 	 *
 	 * @return string The HTML.
 	 */
@@ -505,7 +507,8 @@ class Render {
 		/**
 		 * Please if you don't understand what these are doing, don't touch this.
 		 */
-		$context = tribe_context();
+		// Before `alter_context()`, whose embed keyword and date the refresh would otherwise drop.
+		$context = tribe( Embedded_View_Safety::class )->without_request_view_data( tribe_context() );
 
 		// Before anything happens we set a DB ID and value for this view entry.
 		$this->set_database_params();
