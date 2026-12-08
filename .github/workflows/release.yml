@@ -137,9 +137,20 @@ jobs:
             echo "::error::$zip must contain exactly one $main, the plugin's main file."
             exit 1
           fi
-          # Read whole before matching so an early grep exit cannot break unzip under pipefail.
+          # Finish extraction before parsing so an early reader exit cannot hide unzip errors.
           unzip -p "$GITHUB_WORKSPACE/$zip" "$main" > "$RUNNER_TEMP/main.php"
-          if ! grep -Eq "^[[:space:]*]*Version:[[:space:]]*${VERSION//./\\.}[[:space:]]*$" "$RUNNER_TEMP/main.php"; then
+          # Match WordPress get_file_data(): the first header in 8 KiB, with header-comment cleanup.
+          if ! python3 -c '
+          import os, re, sys
+          with open(sys.argv[1], "rb") as source:
+              data = source.read(8192).replace(b"\r", b"\n")
+          match = re.search(rb"^(?:[ \t]*(<\?(?:php)?))?[ \t/*#@]*Version:(.*)$", data, re.I | re.M)
+          # WordPress versions disagree on bare short tags: reject the first candidate, never skip it.
+          if match and match[1] == b"<?":
+              sys.exit(1)
+          version = re.sub(rb"\s*(?:\*/|\?>).*", b"", match[2]).strip(b" \t\n\r\0\x0b") if match else b""
+          sys.exit(version != os.environ["VERSION"].encode("ascii"))
+          ' "$RUNNER_TEMP/main.php"; then
             echo "::error::$zip is not version $VERSION: $main does not say 'Version: $VERSION'."
             exit 1
           fi
