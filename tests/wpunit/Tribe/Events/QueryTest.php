@@ -440,6 +440,23 @@ class QueryTest extends Events_TestCase {
 	}
 
 	/**
+	 * It should not turn a page main query into the Events archive on Month View
+	 *
+	 * @test
+	 */
+	public function should_not_turn_page_main_query_into_events_archive_on_month_view(): void {
+		$page_id = static::factory()->post->create( [ 'post_type' => 'page' ] );
+
+		global $wp_the_query;
+		$wp_the_query = new WP_Query();
+		$wp_the_query->query( [ 'page_id' => $page_id, 'eventDisplay' => 'month' ] );
+
+		$this->assertTrue( $wp_the_query->is_page );
+		$this->assertFalse( $wp_the_query->is_post_type_archive );
+		$this->assertEquals( $page_id, $wp_the_query->get_queried_object_id() );
+	}
+
+	/**
 	 * It should set past flag correctly
 	 *
 	 * @test
