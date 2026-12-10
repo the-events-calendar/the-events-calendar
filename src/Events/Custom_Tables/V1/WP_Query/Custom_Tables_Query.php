@@ -155,6 +155,7 @@ class Custom_Tables_Query extends WP_Query {
 	 * SQL.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.6 Hooks `filter_found_posts_query` only when the `WP_Query` will run its found rows query.
 	 *
 	 * @return array<int|WP_Post> The query results, in the same format used by the `WP_Query::get_posts` method.
 	 */
@@ -236,8 +237,20 @@ class Custom_Tables_Query extends WP_Query {
 
 		if ( $this->wp_query instanceof WP_Query ) {
 			if ( $set_found_rows ) {
-				// Avoid `SELECT FOUND_ROWS()` running twice. See #ECP-1360.
-				add_filter( 'found_posts_query', [ $this, 'filter_found_posts_query' ], 10, 2 );
+				/*
+				 * Avoid `SELECT FOUND_ROWS()` running twice. See #ECP-1360.
+				 * The filter only unhooks when it runs, so it is added only when the `WP_Query` will run
+				 * its found rows query: with pre-filled posts, `WP_Query` counts them for `ids` and
+				 * `id=>parent` fields only, and runs the query only when the posts are paginated.
+				 */
+				if (
+					$results
+					&& in_array( $this->wp_query->get( 'fields' ), [ 'ids', 'id=>parent' ], true )
+					&& empty( $this->wp_query->get( 'nopaging' ) )
+					&& ! $this->wp_query->is_singular
+				) {
+					add_filter( 'found_posts_query', [ $this, 'filter_found_posts_query' ], 10, 2 );
+				}
 				$this->wp_query->found_posts = $this->found_posts;
 				$this->wp_query->max_num_pages = $this->max_num_pages;
 			}
@@ -633,6 +646,7 @@ class Custom_Tables_Query extends WP_Query {
 	 * pre-filling the results in the `posts_pre_query` filter.
 	 *
 	 * @since 6.0.4
+	 * @since 6.18.6 Removes `filter_where` at the priority it is added with.
 	 *
 	 * @return void Lingering filters will be removed.
 	 */
@@ -641,7 +655,7 @@ class Custom_Tables_Query extends WP_Query {
 		remove_filter( 'posts_fields', [ $this, 'redirect_posts_fields' ] );
 		remove_filter( 'posts_groupby', [ $this, 'group_posts_by_occurrence_id' ] );
 		remove_filter( 'posts_where', [ $this, 'filter_by_date' ] );
-		remove_filter( 'posts_where', [ $this, 'filter_where' ] );
+		remove_filter( 'posts_where', [ $this, 'filter_where' ], 20 );
 		remove_filter( 'posts_join', [ $this, 'join_occurrences_table' ] );
 		remove_filter( 'the_posts', [ $this, 'deduplicate_posts_when_pro_inactive' ], 5 );
 		remove_filter( 'the_posts', [ $this, 'remove_late_filters' ] );

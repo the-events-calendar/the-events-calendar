@@ -29,7 +29,7 @@ export default {
 
 	attributes: {
 		organizer: {
-			type: 'html',
+			type: 'number',
 			default: null,
 		},
 		organizers: {

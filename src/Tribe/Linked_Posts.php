@@ -122,22 +122,24 @@ class Tribe__Events__Linked_Posts {
 	/**
 	 * Checks whether a post may be linked as the given linked post type.
 	 *
-	 * The Organizer and Venue post types are not "public" in core TEC - they are rendered
-	 * through the Event, not through their own archive/singular pages - so a generic
-	 * `current_user_can( 'read_post' )` check would reject every anonymous or low-privileged
-	 * link, including ones TEC itself makes every day. Password protection is the one access
-	 * control a linked post actually carries, so that is what this enforces.
+	 * A logged-in user may link a post they could see on the Event: one that is published, or that
+	 * they can read, and whose password they supplied. A bare `read_post` check would not do, as
+	 * a published Organizer or Venue needs the `read` capability a visitor does not have.
 	 *
-	 * `post_password_required()` only consults the visitor's password cookie, not their
-	 * capabilities, so someone able to edit the linked post is exempted from it; otherwise this
-	 * would prune a password protected link the editing user set on purpose.
+	 * Without a user, only the post type and password are checked: imports, CLI and cron link
+	 * posts on the site's behalf, and Community Events creates a visitor's new Organizer or Venue
+	 * with the pending status of their submission.
+	 *
+	 * Someone able to edit the linked post may always link it; `post_password_required()` only
+	 * consults the visitor's password cookie, not their capabilities.
 	 *
 	 * @since 6.18.3
+	 * @since 6.18.6 A logged-in user may no longer link an unpublished post they cannot read.
 	 *
 	 * @param string $post_type The expected linked post type (e.g. Organizer, Venue).
 	 * @param mixed  $post_id   The referenced post ID.
 	 *
-	 * @return bool
+	 * @return bool Whether the post may be linked.
 	 */
 	public function is_valid_linked_post( $post_type, $post_id ) {
 		$post = get_post( $post_id );
@@ -146,8 +148,12 @@ class Tribe__Events__Linked_Posts {
 			return false;
 		}
 
-		if ( '' === $post->post_password || current_user_can( 'edit_post', $post->ID ) ) {
+		if ( current_user_can( 'edit_post', $post->ID ) ) {
 			return true;
+		}
+
+		if ( is_user_logged_in() ) {
+			return $this->is_linked_post_visible( $post->ID );
 		}
 
 		return ! post_password_required( $post );
@@ -728,6 +734,28 @@ class Tribe__Events__Linked_Posts {
 	 * @return bool Whether the linked post's details may be shown to the current user.
 	 */
 	public function is_linked_post_visible( int $post_id ): bool {
+		if ( ! $this->is_linked_post_readable( $post_id ) ) {
+			return false;
+		}
+
+		return ! post_password_required( $post_id );
+	}
+
+	/**
+	 * Returns whether the current user may see a linked post at all, such as its title.
+	 *
+	 * A linked post is readable when it is published, or the user can read it. Its password does not
+	 * matter here: WordPress shows the title of a password protected post and protects its content.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @internal
+	 *
+	 * @param int $post_id The linked post ID.
+	 *
+	 * @return bool Whether the linked post may be shown to the current user.
+	 */
+	public function is_linked_post_readable( int $post_id ): bool {
 		// `get_post( 0 )` would return the global post.
 		$post = $post_id ? get_post( $post_id ) : null;
 
@@ -735,11 +763,7 @@ class Tribe__Events__Linked_Posts {
 			return false;
 		}
 
-		if ( 'publish' !== $post->post_status && ! current_user_can( 'read_post', $post->ID ) ) {
-			return false;
-		}
-
-		return ! post_password_required( $post );
+		return 'publish' === $post->post_status || current_user_can( 'read_post', $post->ID );
 	}
 
 	/**

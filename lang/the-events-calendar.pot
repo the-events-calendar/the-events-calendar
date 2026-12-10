@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: The Events Calendar 6.18.5\n"
+"Project-Id-Version: The Events Calendar 6.18.5.1\n"
 "Report-Msgid-Bugs-To: https://evnt.is/191x\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T17:34:46+00:00\n"
+"POT-Creation-Date: 2026-12-08T21:07:17+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: the-events-calendar\n"
@@ -260,7 +260,7 @@ msgid "Do more with Eventbrite Tickets"
 msgstr ""
 
 #: src/admin-views/aggregator/banners/eventbrite-upsell.php:19
-#: src/Tribe/Aggregator/Tabs/New.php:578
+#: src/Tribe/Aggregator/Tabs/New.php:589
 msgid "opens in a new window"
 msgstr ""
 
@@ -301,8 +301,8 @@ msgid "Origin:"
 msgstr ""
 
 #: src/admin-views/aggregator/meta-box.php:5
-#: src/Tribe/Ignored_Events.php:377
-#: src/Tribe/Ignored_Events.php:379
+#: src/Tribe/Ignored_Events.php:416
+#: src/Tribe/Ignored_Events.php:418
 msgid "Source:"
 msgstr ""
 
@@ -311,7 +311,7 @@ msgid "Last Import:"
 msgstr ""
 
 #: src/admin-views/aggregator/meta-box.php:14
-#: src/Tribe/Ignored_Events.php:346
+#: src/Tribe/Ignored_Events.php:385
 msgid "The last time this event was imported and/or updated via import."
 msgstr ""
 
@@ -1061,7 +1061,7 @@ msgid "Global"
 msgstr ""
 
 #: src/admin-views/aggregator/settings.php:612
-#: src/Tribe/Aggregator/Record/CSV.php:69
+#: src/Tribe/Aggregator/Record/CSV.php:78
 msgid "CSV"
 msgstr ""
 
@@ -1967,7 +1967,7 @@ msgstr ""
 #: src/admin-views/settings/sidebars/default-sidebar.php:111
 #: src/admin-views/tribe-options-general.php:80
 #: src/Tribe/Admin/Bar/Default_Configurator.php:106
-#: src/Tribe/Admin/Settings.php:239
+#: src/Tribe/Admin/Settings.php:240
 msgid "Help"
 msgstr ""
 
@@ -2104,7 +2104,7 @@ msgid "Hide the search field on all views."
 msgstr ""
 
 #: src/admin-views/settings/tabs/display/display-calendar.php:197
-#: src/Tribe/Main.php:3816
+#: src/Tribe/Main.php:3823
 msgid "Calendar"
 msgstr ""
 
@@ -2338,7 +2338,7 @@ msgid "Import events with Event Aggregator"
 msgstr ""
 
 #: src/admin-views/settings/tabs/general/general-editing.php:35
-#: src/Tribe/Aggregator/Tabs/New.php:573
+#: src/Tribe/Aggregator/Tabs/New.php:584
 msgid "Effortlessly fill your calendar with events from Meetup, Eventbrite, iCal, Google Calendar, and more."
 msgstr ""
 
@@ -2727,7 +2727,7 @@ msgstr ""
 
 #: src/admin-views/tribe-options-upgrade.php:20
 #: src/Tribe/Admin/Bar/Default_Configurator.php:47
-#: src/Tribe/Main.php:3763
+#: src/Tribe/Main.php:3770
 #: src/Tribe/Views/V2/Views/Widgets/Widget_View.php:61
 msgid "View Calendar"
 msgstr ""
@@ -3624,7 +3624,7 @@ msgstr ""
 #: src/Events/Category_Colors/Migration/Notice/Migration_Notice.php:251
 #: src/Events/Category_Colors/Migration/Notice/Migration_Notice.php:270
 #: src/Events/Category_Colors/Migration/Plugin_Manager.php:92
-#: src/Tribe/Aggregator/Tabs/New.php:576
+#: src/Tribe/Aggregator/Tabs/New.php:587
 msgid "Learn More"
 msgstr ""
 
@@ -4763,8 +4763,8 @@ msgstr ""
 #: src/Events/Integrations/Plugins/Elementor/Widgets/Event_Organizer.php:811
 #: src/Events/Integrations/Plugins/Elementor/Widgets/Event_Organizer.php:1078
 #: src/Events/Integrations/Plugins/Elementor/Widgets/Event_Venue.php:734
-#: src/functions/template-tags/organizer.php:516
-#: src/functions/template-tags/venue.php:938
+#: src/functions/template-tags/organizer.php:518
+#: src/functions/template-tags/venue.php:949
 #: src/views/blocks/parts/organizer.php:90
 msgid "Website"
 msgstr ""
@@ -5187,7 +5187,7 @@ msgstr ""
 #: src/Events/Integrations/Plugins/Event_Tickets/Emails/Emails.php:97
 #: src/Events/Integrations/Plugins/Tickets_Wallet_Plus/Passes/Pdf.php:178
 #: src/Events/Linked_Posts/Existing_Match.php:219
-#: src/functions/template-tags/venue.php:583
+#: src/functions/template-tags/venue.php:594
 #: src/Tribe/Venue.php:479
 msgid "United States"
 msgstr ""
@@ -5257,28 +5257,28 @@ msgstr ""
 
 #. translators: %s: The event title or type of QR code
 #: src/Events/QR/QR_Code.php:271
-#: src/Events/QR/Shortcode.php:92
+#: src/Events/QR/Shortcode.php:93
 #, php-format
 msgid "QR Code for %s"
 msgstr ""
 
-#: src/Events/QR/Shortcode.php:132
+#: src/Events/QR/Shortcode.php:135
 msgid "current event"
 msgstr ""
 
-#: src/Events/QR/Shortcode.php:134
+#: src/Events/QR/Shortcode.php:137
 msgid "next upcoming event"
 msgstr ""
 
-#: src/Events/QR/Shortcode.php:137
+#: src/Events/QR/Shortcode.php:140
 msgid "specific event"
 msgstr ""
 
-#: src/Events/QR/Shortcode.php:139
+#: src/Events/QR/Shortcode.php:142
 msgid "next event in series"
 msgstr ""
 
-#: src/Events/QR/Shortcode.php:141
+#: src/Events/QR/Shortcode.php:144
 #: src/functions/template-tags/general.php:99
 #: src/Tribe/Main.php:2564
 msgid "event"
@@ -5497,45 +5497,45 @@ msgstr ""
 msgid "The request body for the venue endpoint"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:94
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:96
 msgid "Unique identifier for the event."
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:169
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:191
 msgid "Retrieve an Event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:170
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:192
 msgid "Returns a single event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:180
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:202
 msgid "Returns the event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:188
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:270
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:317
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:210
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:292
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:339
 msgid "The requested event was not found"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:213
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:235
 msgid "The event data to update."
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:233
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:255
 msgid "Update an Event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:234
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:256
 msgid "Updates an existing event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:247
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:269
 msgid "Event updated successfully"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:255
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:277
 #: src/Events/REST/TEC/V1/Endpoints/Events.php:400
 #: src/Events/REST/TEC/V1/Endpoints/Organizer.php:223
 #: src/Events/REST/TEC/V1/Endpoints/Organizers.php:319
@@ -5544,8 +5544,8 @@ msgstr ""
 msgid "Invalid request data"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:260
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:307
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:282
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:329
 #: src/Events/REST/TEC/V1/Endpoints/Events.php:405
 #: src/Events/REST/TEC/V1/Endpoints/Organizer.php:228
 #: src/Events/REST/TEC/V1/Endpoints/Organizer.php:275
@@ -5556,39 +5556,39 @@ msgstr ""
 msgid "You are not logged in"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:265
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:287
 msgid "You do not have permission to update this event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:275
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:297
 msgid "Failed to update the event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:290
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:312
 msgid "Delete an Event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:291
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:313
 msgid "Deletes an existing event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:302
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:324
 msgid "Event deleted successfully"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:312
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:334
 msgid "You do not have permission to delete this event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:322
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:344
 msgid "The event has already been trashed"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:327
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:349
 msgid "Failed to delete the event"
 msgstr ""
 
-#: src/Events/REST/TEC/V1/Endpoints/Event.php:332
+#: src/Events/REST/TEC/V1/Endpoints/Event.php:354
 msgid "The event does not support trashing. Set force=true to delete"
 msgstr ""
 
@@ -6148,8 +6148,8 @@ msgstr ""
 
 #: src/functions/template-tags/deprecated.php:22
 #: src/functions/template-tags/deprecated.php:44
-#: src/Tribe/Main.php:3412
-#: src/Tribe/Main.php:3451
+#: src/Tribe/Main.php:3419
+#: src/Tribe/Main.php:3458
 msgid "Date out of range."
 msgstr ""
 
@@ -6273,10 +6273,10 @@ msgstr ""
 msgid "Venues"
 msgstr ""
 
-#: src/functions/template-tags/venue.php:1035
-#: src/views/v2/day/event/venue.php:28
-#: src/views/v2/latest-past/event/venue.php:25
-#: src/views/v2/list/event/venue.php:28
+#: src/functions/template-tags/venue.php:1046
+#: src/views/v2/day/event/venue.php:29
+#: src/views/v2/latest-past/event/venue.php:26
+#: src/views/v2/list/event/venue.php:29
 msgctxt "Address separator"
 msgid ", "
 msgstr ""
@@ -6295,17 +6295,17 @@ msgstr ""
 #: src/Tribe/Linked_Posts/Chooser_Meta_Box.php:222
 #: src/Tribe/Main.php:2122
 #: src/Tribe/Organizer.php:105
-#: src/Tribe/Organizer.php:836
+#: src/Tribe/Organizer.php:837
 #: src/Tribe/Venue.php:167
-#: src/Tribe/Venue.php:993
+#: src/Tribe/Venue.php:995
 #, php-format
 msgid "Edit %s"
 msgstr ""
 
 #: src/Tribe/Admin/Bar/Default_Configurator.php:91
-#: src/Tribe/Admin/Settings.php:119
-#: src/Tribe/Admin/Settings.php:215
-#: src/Tribe/Main.php:3815
+#: src/Tribe/Admin/Settings.php:120
+#: src/Tribe/Admin/Settings.php:216
+#: src/Tribe/Main.php:3822
 msgid "Settings"
 msgstr ""
 
@@ -6378,60 +6378,60 @@ msgstr ""
 msgid "To complete this major calendar upgrade, you need to migrate your events to the new data storage system. Once migration finishes, you can take advantage of all the cool new 6.0 features!"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:297
+#: src/Tribe/Admin/Settings.php:298
 msgid "Event Settings"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:322
+#: src/Tribe/Admin/Settings.php:351
 msgid "Troubleshooting"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:347
+#: src/Tribe/Admin/Settings.php:376
 msgid "Event Add-Ons"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:530
+#: src/Tribe/Admin/Settings.php:559
 msgid "Network"
 msgstr ""
 
 #. Translators: %1$s: Opening `<a>` to The Events Calendar rating page. %2$s: Closing `</a>` tag. %3$s: Five stars.
-#: src/Tribe/Admin/Settings.php:550
+#: src/Tribe/Admin/Settings.php:579
 #, php-format
 msgid "Rate %1$sThe Events Calendar%2$s %3$s"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:658
+#: src/Tribe/Admin/Settings.php:687
 msgctxt "Label for the Summary View checkbox."
 msgid "Summary"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:659
+#: src/Tribe/Admin/Settings.php:688
 msgctxt "Label for the Photo View checkbox."
 msgid "Photo"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:660
+#: src/Tribe/Admin/Settings.php:689
 msgctxt "Label for the Week View checkbox."
 msgid "Week"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:661
+#: src/Tribe/Admin/Settings.php:690
 msgctxt "Label for the Map View checkbox."
 msgid "Map"
 msgstr ""
 
 #. translators: %1$s: The name of the view. Translated above.
-#: src/Tribe/Admin/Settings.php:671
+#: src/Tribe/Admin/Settings.php:700
 #, php-format
 msgctxt "The title (hover text) for the premium view indicator."
 msgid "Get Events Calendar Pro to use the %1$s View."
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:789
+#: src/Tribe/Admin/Settings.php:818
 msgid "Upgrade your calendar views"
 msgstr ""
 
-#: src/Tribe/Admin/Settings.php:814
+#: src/Tribe/Admin/Settings.php:843
 msgid "Upgrade"
 msgstr ""
 
@@ -6444,9 +6444,9 @@ msgid "Update complete: time zone data has been added to all events in the datab
 msgstr ""
 
 #: src/Tribe/Admin/Timezone_Updater.php:107
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:61
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:108
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:289
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:64
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:122
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:316
 #, php-format
 msgid "%d%% complete"
 msgstr ""
@@ -6486,7 +6486,7 @@ msgstr ""
 
 #: src/Tribe/Aggregator.php:622
 #: src/Tribe/Aggregator/Record/List_Table.php:618
-#: src/Tribe/Ignored_Events.php:391
+#: src/Tribe/Ignored_Events.php:430
 #, php-format
 msgctxt "human readable time ago"
 msgid "about %s ago"
@@ -6494,7 +6494,7 @@ msgstr ""
 
 #: src/Tribe/Aggregator.php:624
 #: src/Tribe/Aggregator/Record/List_Table.php:620
-#: src/Tribe/Ignored_Events.php:393
+#: src/Tribe/Ignored_Events.php:432
 #, php-format
 msgctxt "in human readable time"
 msgid "in about %s"
@@ -6580,95 +6580,103 @@ msgid "You do not have permission to delete this record."
 msgstr ""
 
 #: src/Tribe/Aggregator/Errors.php:79
+msgid "Only scheduled imports can be run from this screen."
+msgstr ""
+
+#: src/Tribe/Aggregator/Errors.php:83
+msgid "You do not have permission to run this import."
+msgstr ""
+
+#: src/Tribe/Aggregator/Errors.php:87
 msgid "During scheduled import, the limit of HTTP requests was reached and the import was rescheduled."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:86
+#: src/Tribe/Aggregator/Errors.php:94
 msgid "An invalid import type was used when trying to create this import record."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:90
+#: src/Tribe/Aggregator/Errors.php:98
 msgid "You must provide a valid CSV file to perform a CSV import."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:94
+#: src/Tribe/Aggregator/Errors.php:102
 msgid "Invalid data provided for CSV import."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:98
+#: src/Tribe/Aggregator/Errors.php:106
 msgid "Only scheduled import records can be edited."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:102
+#: src/Tribe/Aggregator/Errors.php:110
 #, php-format
 msgid "Unable to find an event with the ID of %s."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:106
+#: src/Tribe/Aggregator/Errors.php:114
 msgid "The Event Aggregator API responded with bad data. Please <a href=\"https://theeventscalendar.com/support/post/\" target=\"_blank\">contact support</a>."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:113
+#: src/Tribe/Aggregator/Errors.php:121
 #, php-format
 msgid "Unable to find an import record with the ID of %s."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:117
+#: src/Tribe/Aggregator/Errors.php:125
 msgid "Unable to attach an image to the event"
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:121
+#: src/Tribe/Aggregator/Errors.php:129
 msgid "An invalid frequency was used when trying to create this scheduled import."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:125
+#: src/Tribe/Aggregator/Errors.php:133
 msgid "Unable to find a matching post."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:129
+#: src/Tribe/Aggregator/Errors.php:137
 msgid "The import record is missing the origin."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:133
+#: src/Tribe/Aggregator/Errors.php:141
 msgid "Unable to get a post of the correct type."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:137
+#: src/Tribe/Aggregator/Errors.php:145
 msgid "You must enter an Event Aggregator license key in Events > Settings > Licenses before using this service."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:144
+#: src/Tribe/Aggregator/Errors.php:152
 #: src/Tribe/Aggregator/Service.php:259
 #: src/Tribe/Aggregator/Service.php:267
 #: src/Tribe/Aggregator/Service.php:349
 msgid "There may be an issue with the Event Aggregator server. Please try your import again later."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:151
+#: src/Tribe/Aggregator/Errors.php:159
 msgid "There is an JSON error with the Event Aggregator server. Please try your import again later."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:158
+#: src/Tribe/Aggregator/Errors.php:166
 msgid "You must map columns from the CSV file to specific fields in order to perform a CSV import."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:165
+#: src/Tribe/Aggregator/Errors.php:173
 msgid "The CSV file cannot be found. You may need to re-upload the file."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:169
+#: src/Tribe/Aggregator/Errors.php:177
 msgid "Import records must be finalized before posts can be inserted."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:173
+#: src/Tribe/Aggregator/Errors.php:181
 msgid "Unable to save scheduled import instance. Please try again."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:177
+#: src/Tribe/Aggregator/Errors.php:185
 msgid "Unable to save scheduled import. Please try again."
 msgstr ""
 
-#: src/Tribe/Aggregator/Errors.php:181
+#: src/Tribe/Aggregator/Errors.php:189
 msgid "The records you were attempting to import were still not available when this queue was processed. Please try again."
 msgstr ""
 
@@ -6871,11 +6879,11 @@ msgstr ""
 msgid "The batch registered does not have all the required fields."
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/CSV.php:110
+#: src/Tribe/Aggregator/Record/CSV.php:119
 msgid "Unknown Column "
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/CSV.php:222
+#: src/Tribe/Aggregator/Record/CSV.php:231
 msgid "The following fields are required for a successful import:"
 msgstr ""
 
@@ -6975,7 +6983,7 @@ msgid "Import preview"
 msgstr ""
 
 #: src/Tribe/Aggregator/Record/List_Table.php:515
-#: src/Tribe/Ignored_Events.php:373
+#: src/Tribe/Ignored_Events.php:412
 msgctxt "record via origin"
 msgid "via "
 msgstr ""
@@ -7099,27 +7107,27 @@ msgstr ""
 msgid "There was an error building the record queue: "
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:59
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:62
 msgid "Completed!"
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:96
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:110
 msgid "Your import is currently in progress. Don't worry, you can safely navigate away&ndash;the import will continue in the background."
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:103
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:117
 msgid "Created:"
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:104
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:118
 msgid "Updated:"
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:105
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:119
 msgid "Skipped:"
 msgstr ""
 
-#: src/Tribe/Aggregator/Record/Queue_Realtime.php:208
+#: src/Tribe/Aggregator/Record/Queue_Realtime.php:235
 msgid "Unable to continue inserting data. Please reload this page to continue/try again."
 msgstr ""
 
@@ -7678,7 +7686,7 @@ msgid "Your Scheduled Import has been updated!"
 msgstr ""
 
 #: src/Tribe/Aggregator/Tabs/Edit.php:187
-#: src/Tribe/Aggregator/Tabs/New.php:473
+#: src/Tribe/Aggregator/Tabs/New.php:484
 msgid "You do not have permission to create an import."
 msgstr ""
 
@@ -7703,28 +7711,28 @@ msgstr ""
 msgid "1 import was scheduled."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:261
+#: src/Tribe/Aggregator/Tabs/New.php:263
 #, php-format
 msgid "%1$d new %2$s was imported."
 msgid_plural "%1$d new %2$s were imported."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:273
+#: src/Tribe/Aggregator/Tabs/New.php:275
 #, php-format
 msgid "%1$d existing %2$s was updated."
 msgid_plural "%1$d existing %2$s were updated."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:284
+#: src/Tribe/Aggregator/Tabs/New.php:286
 #, php-format
 msgid "%1$d already-imported %2$s was skipped."
 msgid_plural "%1$d already-imported %2$s were skipped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:293
+#: src/Tribe/Aggregator/Tabs/New.php:295
 #, php-format
 msgid "%1$d new image was imported."
 msgid_plural "%1$d new images were imported."
@@ -7732,134 +7740,142 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %1$d is replaced with a number of scheduled images.
-#: src/Tribe/Aggregator/Tabs/New.php:302
+#: src/Tribe/Aggregator/Tabs/New.php:304
 #, php-format
 msgid "%1$d new image was scheduled for import."
 msgid_plural "%1$d new images were scheduled for import."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:314
+#: src/Tribe/Aggregator/Tabs/New.php:316
 #, php-format
 msgid "No %1$s were imported or updated."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:322
+#: src/Tribe/Aggregator/Tabs/New.php:324
 #, php-format
 msgid "View all %s"
 msgstr ""
 
+#. translators: %1$d is the number of CSV rows that were not imported.
 #: src/Tribe/Aggregator/Tabs/New.php:332
+#, php-format
+msgid "%1$d row was not imported:"
+msgid_plural "%1$d rows were not imported:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Tribe/Aggregator/Tabs/New.php:343
 #, php-format
 msgid "%1$d new venue was imported."
 msgid_plural "%1$d new venues were imported."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:336
+#: src/Tribe/Aggregator/Tabs/New.php:347
 msgid "View your event venues"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:344
+#: src/Tribe/Aggregator/Tabs/New.php:355
 #, php-format
 msgid "%1$d new organizer was imported."
 msgid_plural "%1$d new organizers were imported."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:348
+#: src/Tribe/Aggregator/Tabs/New.php:359
 msgid "View your event organizers"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:357
+#: src/Tribe/Aggregator/Tabs/New.php:368
 #, php-format
 msgid "%1$d new event category was created."
 msgid_plural "%1$d new event categories were created."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:361
+#: src/Tribe/Aggregator/Tabs/New.php:372
 msgid "View your event categories"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:369
+#: src/Tribe/Aggregator/Tabs/New.php:380
 #, php-format
 msgid "%1$d new event tag was created."
 msgid_plural "%1$d new event tags were created."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:373
+#: src/Tribe/Aggregator/Tabs/New.php:384
 msgid "View your event tags"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:384
+#: src/Tribe/Aggregator/Tabs/New.php:395
 msgid "Import complete!"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:386
+#: src/Tribe/Aggregator/Tabs/New.php:397
 msgid "Your scheduled import was saved and the first import is complete!"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:390
+#: src/Tribe/Aggregator/Tabs/New.php:401
 msgctxt "separator between date and time"
 msgid " at "
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:397
+#: src/Tribe/Aggregator/Tabs/New.php:408
 #, php-format
 msgid "The next import is scheduled for %1$s."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:401
+#: src/Tribe/Aggregator/Tabs/New.php:412
 msgid "View your scheduled imports."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:417
+#: src/Tribe/Aggregator/Tabs/New.php:428
 msgid "You do not have permission to save credentials."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:426
+#: src/Tribe/Aggregator/Tabs/New.php:437
 msgid "Invalid credential save request"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:435
+#: src/Tribe/Aggregator/Tabs/New.php:446
 msgid "Invalid credential save nonce"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:444
+#: src/Tribe/Aggregator/Tabs/New.php:455
 msgid "The Meetup API key is required."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:453
+#: src/Tribe/Aggregator/Tabs/New.php:464
 msgid "Credentials have been saved"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:460
+#: src/Tribe/Aggregator/Tabs/New.php:471
 msgid "Unable to save credentials"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:501
+#: src/Tribe/Aggregator/Tabs/New.php:512
 msgid "You do not have permission to fetch an import."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:568
+#: src/Tribe/Aggregator/Tabs/New.php:579
 msgid "Events Aggregator"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:571
+#: src/Tribe/Aggregator/Tabs/New.php:582
 msgid "Import events with ease"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:627
+#: src/Tribe/Aggregator/Tabs/New.php:638
 msgid "Your Event Aggregator license is expired."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:628
+#: src/Tribe/Aggregator/Tabs/New.php:639
 msgid "Renew your license in order to import events from iCalendar, Google, or Meetup."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/New.php:631
+#: src/Tribe/Aggregator/Tabs/New.php:642
 msgid "Renew your Event Aggregator license"
 msgstr ""
 
@@ -7867,43 +7883,43 @@ msgstr ""
 msgid "Scheduled Imports"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:200
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:203
 msgid "queued"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:204
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:207
 msgid "delete"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:208
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:211
 msgid "reactivated"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:212
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:215
 msgid "deactivated"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:265
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:268
 #, php-format
 msgid "Error: %d scheduled import was not %s."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:275
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:278
 #, php-format
 msgid "Successfully %s %d scheduled import"
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:403
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:409
 msgid "All scheduled imports are currently suspended, and no events will be imported."
 msgstr ""
 
 #. Translators: %1$s: opening link tag, %2$s: closing link tag.
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:410
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:416
 #, php-format
 msgid "To continue using scheduled imports, please enter a valid Event Aggregator license key under %1$sEvents > Settings > Licenses%2$s."
 msgstr ""
 
-#: src/Tribe/Aggregator/Tabs/Scheduled.php:417
+#: src/Tribe/Aggregator/Tabs/Scheduled.php:423
 msgid "Enter Event Aggregator License"
 msgstr ""
 
@@ -8316,41 +8332,41 @@ msgctxt "Description in iCal content for events with hidden/protected content."
 msgid "Content is protected."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:51
-#: src/Tribe/Ignored_Events.php:67
-#: src/Tribe/Ignored_Events.php:473
+#: src/Tribe/Ignored_Events.php:58
+#: src/Tribe/Ignored_Events.php:111
+#: src/Tribe/Ignored_Events.php:515
 msgid "Delete Permanently"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:52
+#: src/Tribe/Ignored_Events.php:59
 msgid "Ignored events that are deleted will be removed permanently. They can be recreated via import."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:55
-#: src/Tribe/Ignored_Events.php:506
+#: src/Tribe/Ignored_Events.php:62
+#: src/Tribe/Ignored_Events.php:548
 #: src/Tribe/Ignored_Events.php:793
 msgid "Ignored"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:59
-#: src/Tribe/Ignored_Events.php:436
+#: src/Tribe/Ignored_Events.php:66
+#: src/Tribe/Ignored_Events.php:476
 msgid "Hide & Ignore"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:60
-#: src/Tribe/Ignored_Events.php:435
+#: src/Tribe/Ignored_Events.php:67
+#: src/Tribe/Ignored_Events.php:475
 msgid "Ignored events do not show on the calendar but can be updated with future imports"
 msgstr ""
 
 #. translators: %s: Number of posts moved to ignored status.
-#: src/Tribe/Ignored_Events.php:149
+#: src/Tribe/Ignored_Events.php:161
 msgid "post moved to Ignored."
 msgid_plural "posts moved to Ignored."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Number of posts moved to the trash.
-#: src/Tribe/Ignored_Events.php:153
+#: src/Tribe/Ignored_Events.php:165
 #, php-format
 msgid "%s post moved to the Trash"
 msgid_plural "%s posts moved to the Trash"
@@ -8358,73 +8374,73 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Number of posts moved to ignored status.
-#: src/Tribe/Ignored_Events.php:155
+#: src/Tribe/Ignored_Events.php:167
 #, php-format
 msgid "and %s post moved to Ignored."
 msgid_plural "and %s posts moved to Ignored."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Ignored_Events.php:166
+#: src/Tribe/Ignored_Events.php:185
 msgid "Undo"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:189
+#: src/Tribe/Ignored_Events.php:208
 msgid "Event Aggregator includes a new, better system for removing unwanted imported events from your calendar. Click the button below to transition previously deleted events. This process will remove unwanted records from your database and include recent or upcoming trashed events in your Ignored archive."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:190
+#: src/Tribe/Ignored_Events.php:209
 msgctxt "link to knowlegebase article"
 msgid "Read more about Ignored Events."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:191
+#: src/Tribe/Ignored_Events.php:210
 msgid "Migrate Legacy Ignored Events"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:249
-#: src/Tribe/Ignored_Events.php:291
+#: src/Tribe/Ignored_Events.php:265
+#: src/Tribe/Ignored_Events.php:324
 msgid "You do not have permission to restore this post."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:253
-#: src/Tribe/Ignored_Events.php:297
+#: src/Tribe/Ignored_Events.php:269
+#: src/Tribe/Ignored_Events.php:336
 msgid "Error restoring from Ignored Events."
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:305
+#: src/Tribe/Ignored_Events.php:344
 #, php-format
 msgid "%s post restored."
 msgid_plural "%s posts restored."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Tribe/Ignored_Events.php:343
+#: src/Tribe/Ignored_Events.php:382
 msgid "Source"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:350
+#: src/Tribe/Ignored_Events.php:389
 msgid "Last Import"
 msgstr ""
 
 #. translators: %s: post title
-#: src/Tribe/Ignored_Events.php:434
+#: src/Tribe/Ignored_Events.php:474
 #, php-format
 msgid "Hide and Ignore &#8220;%s&#8221;"
 msgstr ""
 
 #. translators: %s: post title
-#: src/Tribe/Ignored_Events.php:464
+#: src/Tribe/Ignored_Events.php:504
 #, php-format
 msgid "Restore &#8220;%s&#8221; from the Ignored"
 msgstr ""
 
-#: src/Tribe/Ignored_Events.php:465
+#: src/Tribe/Ignored_Events.php:505
 msgid "Restore"
 msgstr ""
 
 #. translators: %s: post title
-#: src/Tribe/Ignored_Events.php:472
+#: src/Tribe/Ignored_Events.php:514
 #, php-format
 msgid "Delete &#8220;%s&#8221; permanently"
 msgstr ""
@@ -8639,6 +8655,12 @@ msgstr ""
 msgid "Missing required fields in row %d."
 msgstr ""
 
+#. translators: 1: The row number in the CSV file. 2: The date and time as written in the file.
+#: src/Tribe/Importer/File_Importer_Events.php:343
+#, php-format
+msgid "Row %1$d skipped: \"%2$s\" could not be read as a date and time. Use YYYY-MM-DD dates and HH:MM times."
+msgstr ""
+
 #: src/Tribe/Importer/File_Uploader.php:28
 #, php-format
 msgid "Temporary file not found. Could not save %s."
@@ -8658,82 +8680,82 @@ msgstr ""
 msgid "The Events Calendar could not write WPML default config file: please create the file manually."
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1206
+#: src/Tribe/Linked_Posts.php:1230
 #, php-format
 msgid "My %s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1210
+#: src/Tribe/Linked_Posts.php:1234
 #, php-format
 msgid "Available %s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1395
+#: src/Tribe/Linked_Posts.php:1419
 msgid "Create: <%= term %>"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1419
+#: src/Tribe/Linked_Posts.php:1443
 #, php-format
 msgid "No saved %s exists."
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1467
+#: src/Tribe/Linked_Posts.php:1491
 msgctxt "Indefinite article for the phrase \"Find a {post type name}. Will be replaced with \"an\" if the {post type name} starts with a vowel."
 msgid "a"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1474
+#: src/Tribe/Linked_Posts.php:1498
 msgctxt "Indefinite article for the phrase \"Find a {post type name}\" when the {post type name} starts with a vowel, e.g. \"Find an Organizer\"."
 msgid "an"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1488
+#: src/Tribe/Linked_Posts.php:1512
 #, php-format
 msgctxt "\"Find an Organizer\", but when the word \"Organizer\" is customized to something else."
 msgid "Find %1$s %2$s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1497
+#: src/Tribe/Linked_Posts.php:1521
 #, php-format
 msgctxt "\"Create or Find Organizer\", but when the word \"Organizer\" is customized to something else."
 msgid "Create or Find %s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1504
+#: src/Tribe/Linked_Posts.php:1528
 msgid "Create or Find an Organizer"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1505
+#: src/Tribe/Linked_Posts.php:1529
 msgid "Find an Organizer"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1516
+#: src/Tribe/Linked_Posts.php:1540
 #, php-format
 msgctxt "\"Find a Venue\", but when the word \"Venue\" is customized to something else."
 msgid "Find %1$s %2$s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1525
+#: src/Tribe/Linked_Posts.php:1549
 #, php-format
 msgctxt "\"Create or Find Venue\", but when the word \"Venue\" is customized to something else."
 msgid "Create or Find %s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1532
+#: src/Tribe/Linked_Posts.php:1556
 msgid "Create or Find a Venue"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1533
+#: src/Tribe/Linked_Posts.php:1557
 msgid "Find a Venue"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1542
+#: src/Tribe/Linked_Posts.php:1566
 #, php-format
 msgctxt "The \"Find a {post type name}\" label for custom linked post types that are *not* Venues or Organizers"
 msgid "Find %1$s %2$s"
 msgstr ""
 
-#: src/Tribe/Linked_Posts.php:1551
+#: src/Tribe/Linked_Posts.php:1575
 #, php-format
 msgctxt "The \"Create or Find {post type name}\" label for custom linked post types that are *not* Venues or Organizers"
 msgid "Create or Find %s"
@@ -9228,37 +9250,37 @@ msgstr ""
 msgid "all"
 msgstr ""
 
-#: src/Tribe/Main.php:3481
+#: src/Tribe/Main.php:3488
 #, php-format
 msgid "%s Options"
 msgstr ""
 
-#: src/Tribe/Main.php:3653
+#: src/Tribe/Main.php:3660
 msgid "Support"
 msgstr ""
 
-#: src/Tribe/Main.php:3656
+#: src/Tribe/Main.php:3663
 msgid "View All Add-Ons"
 msgstr ""
 
-#: src/Tribe/Main.php:3678
+#: src/Tribe/Main.php:3685
 msgid "News from The Events Calendar"
 msgstr ""
 
-#: src/Tribe/Main.php:3705
+#: src/Tribe/Main.php:3712
 msgid "Additional Functionality"
 msgstr ""
 
-#: src/Tribe/Main.php:3710
+#: src/Tribe/Main.php:3717
 msgid "Looking for additional functionality including recurring events, ticket sales, publicly submitted events, new views and more?"
 msgstr ""
 
-#: src/Tribe/Main.php:3711
+#: src/Tribe/Main.php:3718
 #, php-format
 msgid "Check out the %savailable add-ons%s."
 msgstr ""
 
-#: src/Tribe/Main.php:3853
+#: src/Tribe/Main.php:3860
 msgid "Once Every 30 Mins"
 msgstr ""
 
@@ -9277,7 +9299,7 @@ msgstr ""
 msgid "Unnamed %s"
 msgstr ""
 
-#: src/Tribe/Organizer.php:765
+#: src/Tribe/Organizer.php:766
 #: src/Tribe/Venue.php:328
 #, php-format
 msgid "%s Information"
@@ -10574,11 +10596,11 @@ msgctxt "Abbreviation for the kilometers unit of measure"
 msgid "km"
 msgstr ""
 
-#: src/Tribe/Validator/Base.php:277
+#: src/Tribe/Validator/Base.php:291
 msgid "Event Tickets plugin is not activated."
 msgstr ""
 
-#: src/Tribe/Validator/Base.php:280
+#: src/Tribe/Validator/Base.php:294
 msgid "Event Tickets REST API is not available."
 msgstr ""
 

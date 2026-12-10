@@ -157,7 +157,7 @@ trait Query_Monitor {
 			return [];
 		}
 
-		if ( $this->modifiers->contains( $query ) ) {
+		if ( $this->modifiers->offsetExists( $query ) ) {
 			// Already attached Modifiers to this query?
 			return $this->modifiers[ $query ];
 		}
@@ -245,7 +245,7 @@ trait Query_Monitor {
 		while ( $this->modifiers->valid() ) {
 			$item = $this->modifiers->current();
 			$this->modifiers->next();
-			$this->modifiers->detach( $item );
+			$this->modifiers->offsetUnset( $item );
 		}
 	}
 
@@ -261,7 +261,7 @@ trait Query_Monitor {
 	 *                                instance, or `null` if no Modifier is attached to it.
 	 */
 	public function get_modifier_for_query( WP_Query $wp_query, $index = 0 ) {
-		if ( $this->modifiers->contains( $wp_query ) ) {
+		if ( $this->modifiers->offsetExists( $wp_query ) ) {
 			return $this->modifiers[ $wp_query ][ $index ];
 		}
 

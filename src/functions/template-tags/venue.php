@@ -288,14 +288,25 @@ function tribe_has_venue( $post_id = null ) {
  * Returns the event venue name
  *
  * @since ??
+ * @since 6.18.6 Returns an empty string when the current user may not see the Venue.
  *
  * @param int $post_id Either event id or venue id, if none specified, current post is used.
  *
- * @return string Venue Name
+ * @return string|null Venue Name, an empty string when the current user may not see the Venue, or `null` when there is no Venue.
  */
 function tribe_get_venue( $post_id = null ) {
 	$venue_id = tribe_get_venue_id( $post_id );
-	$venue    = ( $venue_id > 0 ) ? esc_html( get_the_title( $venue_id ) ) : null;
+	$venue    = null;
+
+	if ( $venue_id > 0 ) {
+		/*
+		 * An empty string, not null, keeps the filter's value a string for every linked Venue.
+		 * The ID comes from post meta or a filter, so it is often a numeric string.
+		 */
+		$venue = Tribe__Events__Linked_Posts::instance()->is_linked_post_readable( absint( $venue_id ) )
+			? esc_html( get_the_title( $venue_id ) )
+			: '';
+	}
 
 	/**
 	 * Allows customization of the retrieved venue name for a specified event.

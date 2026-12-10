@@ -33,6 +33,8 @@ use TEC\Common\REST\TEC\V1\Traits\Delete_Entity_Response;
 use TEC\Common\REST\TEC\V1\Traits\Read_Entity_Response;
 use TEC\Common\REST\TEC\V1\Contracts\Tag_Interface as Tag;
 use InvalidArgumentException;
+use TEC\Events\Custom_Tables\V1\Models\Occurrence;
+use WP_REST_Request;
 
 /**
  * Single event endpoint for the TEC REST API V1.
@@ -117,6 +119,26 @@ class Event extends Post_Entity_Endpoint implements RUD_Endpoint {
 	 */
 	public function guest_can_read(): bool {
 		return true;
+	}
+
+	/**
+	 * Returns whether the user can read the Event, checking the Event post when an Occurrence ID is requested.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param WP_REST_Request $request The request object.
+	 *
+	 * @return bool
+	 */
+	public function can_read( WP_REST_Request $request ): bool {
+		$id = $request['id'] ?? null;
+
+		if ( $id ) {
+			$request       = clone $request;
+			$request['id'] = $this->get_entity_post_id( absint( $id ) );
+		}
+
+		return parent::can_read( $request );
 	}
 
 	/**
@@ -368,5 +390,20 @@ class Event extends Post_Entity_Endpoint implements RUD_Endpoint {
 		}
 
 		throw new InvalidArgumentException( sprintf( 'Invalid operation: %s', $operation ) );
+	}
+
+	/**
+	 * Returns the Event post ID of a requested ID, which can be the provisional ID of a recurring Event Occurrence.
+	 *
+	 * Overrides the `Read_Entity_Response` default, so the read and `can_read()` check the same post.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param int $id The requested Event or Occurrence ID.
+	 *
+	 * @return int The Event post ID.
+	 */
+	private function get_entity_post_id( int $id ): int {
+		return absint( Occurrence::normalize_id( $id ) ) ?: $id;
 	}
 }

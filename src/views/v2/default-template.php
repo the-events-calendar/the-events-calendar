@@ -9,10 +9,14 @@
  *
  * @link http://evnt.is/1aiy
  *
- * @version 5.0.0
+ * @version 6.18.6
+ *
+ * @since 6.18.6 Added an ABSPATH check, so a direct request exits instead of causing a fatal error.
  */
 
 use Tribe\Events\Views\V2\Template_Bootstrap;
+
+defined( 'ABSPATH' ) || exit;
 
 get_header();
 

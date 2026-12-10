@@ -212,6 +212,8 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 	/**
 	 * Parses the queue for errors and information.
 	 *
+	 * @since 6.18.6 A finished CSV import lists the rows it skipped and why.
+	 *
 	 * @param Tribe__Events__Aggregator__Record__Queue_Interface|WP_Error|Tribe__Events__Aggregator__Record__Activity $queue
 	 *
 	 * @return array
@@ -321,6 +323,15 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 				$url = admin_url( 'edit.php?post_type=' . $content_post_type );
 				$link_text = sprintf( __( 'View all %s', 'the-events-calendar' ), $content_type_plural );
 				$messages['success'][ count( $messages['success'] ) - 1 ] .= ' <a href="' . esc_url( $url ) . '" >' . esc_html( $link_text ) . '</a>';
+			}
+
+			$skipped_rows = $queue->record instanceof Tribe__Events__Aggregator__Record__CSV ? $queue->record->get_skipped_row_messages() : [];
+			if ( $skipped_rows ) {
+				$messages['success'][] = '<br/>' . sprintf(
+					// translators: %1$d is the number of CSV rows that were not imported.
+					esc_html( _n( '%1$d row was not imported:', '%1$d rows were not imported:', count( $skipped_rows ), 'the-events-calendar' ) ),
+					count( $skipped_rows )
+				) . '<ul class="ul-disc"><li>' . implode( '</li><li>', array_map( 'esc_html', $skipped_rows ) ) . '</li></ul>';
 			}
 
 			// if not CSV, pull counts for venues and organizers that were auto-created

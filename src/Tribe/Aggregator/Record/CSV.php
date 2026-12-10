@@ -5,6 +5,15 @@ use Tribe\Traits\With_DB_Lock;
 class Tribe__Events__Aggregator__Record__CSV extends Tribe__Events__Aggregator__Record__Abstract {
 	use With_DB_Lock;
 
+	/**
+	 * The option that keeps the messages of the rows the running import skipped, keyed by row number.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @var string
+	 */
+	private const SKIPPED_ROW_MESSAGES_OPTION = 'tribe_events_import_skipped_row_messages';
+
 	private $state    = '';
 	private $output   = '';
 	private $messages = array();
@@ -350,11 +359,19 @@ class Tribe__Events__Aggregator__Record__CSV extends Tribe__Events__Aggregator__
 		return $this->continue_import();
 	}
 
+	/**
+	 * Resets the options that track the progress and results of an import.
+	 *
+	 * @since 6.18.6 Also resets the messages of the skipped rows.
+	 *
+	 * @return void
+	 */
 	public function reset_tracking_options() {
 		update_option( 'tribe_events_importer_offset', 1 );
 		update_option( 'tribe_events_import_log', array( 'updated' => 0, 'created' => 0, 'skipped' => 0, 'encoding' => 0 ) );
 		update_option( 'tribe_events_import_failed_rows', array() );
 		update_option( 'tribe_events_import_encoded_rows', array() );
+		update_option( self::SKIPPED_ROW_MESSAGES_OPTION, [], false );
 	}
 
 	public function continue_import() {
@@ -415,6 +432,17 @@ class Tribe__Events__Aggregator__Record__CSV extends Tribe__Events__Aggregator__
 		return $importer;
 	}
 
+	/**
+	 * Gets the messages of the rows the import skipped, saying why each was skipped.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @return array<int,string> The messages, escaped for HTML, keyed by row number.
+	 */
+	public function get_skipped_row_messages(): array {
+		return get_option( self::SKIPPED_ROW_MESSAGES_OPTION, [] );
+	}
+
 	protected function do_import( Tribe__Events__Importer__File_Importer $importer ) {
 		$importer->do_import();
 
@@ -431,6 +459,15 @@ class Tribe__Events__Aggregator__Record__CSV extends Tribe__Events__Aggregator__
 		}
 	}
 
+	/**
+	 * Adds the results of an import batch to the import's activity and tracking options.
+	 *
+	 * @since 6.18.6 Also keeps the messages of the skipped rows.
+	 *
+	 * @param Tribe__Events__Importer__File_Importer $importer The importer that ran the batch.
+	 *
+	 * @return void
+	 */
 	protected function log_import_results( Tribe__Events__Importer__File_Importer $importer ) {
 		$log = get_option( 'tribe_events_import_log' );
 		if ( empty( $log['encoding'] ) ) {
@@ -475,6 +512,11 @@ class Tribe__Events__Aggregator__Record__CSV extends Tribe__Events__Aggregator__
 		$previously_skipped_rows = get_option( 'tribe_events_import_failed_rows', array() );
 		$skipped_rows            = $previously_skipped_rows + $skipped_rows;
 		update_option( 'tribe_events_import_failed_rows', $skipped_rows );
+
+		/* A retained update records the event itself, not a row number, and is reported as a skipped event instead. */
+		$skipped_row_numbers  = array_filter( $importer->get_skipped_row_numbers(), 'is_int' );
+		$skipped_row_messages = array_intersect_key( $importer->get_log_messages(), array_flip( $skipped_row_numbers ) );
+		update_option( self::SKIPPED_ROW_MESSAGES_OPTION, $this->get_skipped_row_messages() + $skipped_row_messages, false );
 
 		$encoded_rows            = $importer->get_encoding_changes_row_numbers();
 		$previously_encoded_rows = get_option( 'tribe_events_import_encoded_rows', array() );

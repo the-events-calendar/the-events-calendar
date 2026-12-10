@@ -16,6 +16,7 @@ import {
 } from '@moderntribe/events/data/blocks/organizers';
 import { selectors as detailSelectors } from '@moderntribe/events/data/details';
 import { actions as requestActions } from '@moderntribe/common/store/middlewares/request';
+import { isValidPostId } from '@moderntribe/events/data/utils';
 
 const { getState, dispatch } = store;
 
@@ -41,13 +42,21 @@ export const isOrganizerBlock = ( block ) => block.name === 'tribe/event-organiz
  * Moves the organizer to the trash if appropriate (if it is a draft and was removed).
  *
  * @since 6.2.0
- * @param {number} organizer
+ * @since 6.18.6 Ignores an organizer ID that is not a positive safe integer, or a string of digits that converts to one.
+ * @param {number|string} organizer The ID of the organizer.
  */
 globals.wpHooks.addAction(
 	'tec.events.blocks.organizer.maybeRemoveOrganizer',
 	'tec.events.blocks.organizer.subscribers',
 	( organizer ) => {
-		const path = `tribe_organizer/${ organizer }`;
+		const organizerId =
+			typeof organizer === 'string' && /^\d+$/.test( organizer ) ? Number( organizer ) : organizer;
+
+		if ( ! isValidPostId( organizerId ) ) {
+			return;
+		}
+
+		const path = `tribe_organizer/${ organizerId }`;
 		const options = {
 			path,
 			actions: {
@@ -70,8 +79,7 @@ export const handleBlockAdded = ( block ) => {
 		return;
 	}
 
-	// return early if organizer attribute is empty
-	if ( ! block.attributes.organizer ) {
+	if ( ! isValidPostId( block.attributes.organizer ) ) {
 		return;
 	}
 

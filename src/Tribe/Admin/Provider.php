@@ -29,6 +29,7 @@ class Provider extends Service_Provider {
 	 *
 	 * @since 5.15.0
 	 * @since 6.11.0 Updated priority of adding admin pages to 12.
+	 * @since 6.18.6 Added the body class filter for the network settings page.
 	 */
 	public function add_hooks() {
 		add_action( 'tribe_settings_do_tabs', $this->container->callback( Settings::class, 'settings_ui' ) );
@@ -38,6 +39,7 @@ class Provider extends Service_Provider {
 		add_action( 'tribe_settings_do_tabs', $this->container->callback( Settings::class, 'do_upgrade_tab' ) );
 		add_filter( 'tribe_settings_url', $this->container->callback( Settings::class, 'filter_url' ) );
 		add_action( 'network_admin_menu', $this->container->callback( Settings::class, 'maybe_add_network_settings_page' ) );
+		add_filter( 'admin_body_class', $this->container->callback( Settings::class, 'filter_network_admin_body_class' ) );
 		add_action( 'tribe_settings_do_tabs', $this->container->callback( Settings::class, 'do_network_settings_tab' ), 400 );
 		add_filter( 'tribe_settings_page_title', $this->container->callback( Settings::class, 'settings_page_title' ) );
 		add_filter( 'tec_settings_page_logo_source', $this->container->callback( Settings::class, 'settings_page_logo_source' ) );

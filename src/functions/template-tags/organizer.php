@@ -246,6 +246,8 @@ function tribe_get_organizer_details( $post_id = null ) {
  *
  * Returns the name of the Organizer
  *
+ * @since 6.18.6 Returns an empty string when the current user may not see the Organizer.
+ *
  * @param int $postId Either event id or organizer id, if none specified, current post is used.
  *
  * @return string Organizer's Name
@@ -254,7 +256,7 @@ function tribe_get_organizer( $postId = null ) {
 	$postId       = Tribe__Events__Main::postIdHelper( $postId );
 	$organizer_id = (int) tribe_get_organizer_id( $postId );
 	$output       = '';
-	if ( $organizer_id > 0 ) {
+	if ( $organizer_id > 0 && Tribe__Events__Linked_Posts::instance()->is_linked_post_readable( $organizer_id ) ) {
 		$output = esc_html( get_the_title( $organizer_id ) );
 	}
 

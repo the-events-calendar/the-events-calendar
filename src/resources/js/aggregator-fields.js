@@ -536,13 +536,52 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 		} );
 	};
 
+	// A document created this way is inert: nothing parsed into it loads or runs.
+	var inert_document = document.implementation.createHTMLDocument( '' );
+
+	/**
+	 * Decodes the HTML entities of an imported value, leaving any markup in it as text.
+	 *
+	 * The import service sends values entity-encoded, so `Corks &amp; Canvas` has to show as `Corks & Canvas`.
+	 * CSV values reach the preview as written in the file and are decoded on purpose: a `R&amp;D` cell
+	 * shows as `R&D`, as it did when the preview inserted values as HTML.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param {*} value The imported value.
+	 *
+	 * @return {*} The value with its entities decoded, or the value unchanged when it is not a string.
+	 */
+	var decode_entities = function( value ) {
+		if ( 'string' !== typeof value || -1 === value.indexOf( '&' ) ) {
+			return value;
+		}
+
+		// A textarea parses its content as text, so only the entities are decoded.
+		var textarea = inert_document.createElement( 'textarea' );
+		textarea.innerHTML = value;
+
+		return textarea.value;
+	};
+
 	/**
 	 * Initializes the datatable
+	 *
+	 * @since 6.18.6 Column headers, imported values and the CSV file name render as text; headers and values have their HTML entities decoded.
 	 *
 	 * @param array data Array of events to display in the table
 	 */
 	ea.fields.init_datatable = function( data ) {
 		var display_checkboxes = false;
+		var text_renderer = $.fn.dataTable.render.text();
+		var render_as_text = {
+			display: function( value ) {
+				return text_renderer.display( decode_entities( value ) );
+			},
+			filter: function( value ) {
+				return text_renderer.filter( decode_entities( value ) );
+			}
+		};
 
 		var origin = $( ea.fields.selector.origin_field ).val();
 		var is_csv = 'csv' === origin;
@@ -660,7 +699,7 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 				var $data_container = $table.closest( '.data-container' );
 				$table.closest( '.data-container' ).addClass( 'csv-data' );
 
-				$data_container.find( '.tribe-preview-message .tribe-csv-filename' ).html( $( '#tribe-ea-field-csv_file_name' ).text() );
+				$data_container.find( '.tribe-preview-message .tribe-csv-filename' ).text( $( '#tribe-ea-field-csv_file_name' ).text() );
 				$head.closest( 'thead' ).prepend( '<tr class="tribe-column-map"><th scope="row" class="check-column column-cb"></th></tr>' );
 				$map_row = $( '.tribe-column-map' );
 				content_type = $( '#tribe-ea-field-csv_content_type' ).val();
@@ -672,9 +711,11 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 
 			var column = 0;
 			for ( i in data.columns ) {
-				args.columns.push( { data: data.columns[ i ] } );
-				$head.append( '<th scope="col">' + data.columns[ i ] + '</th>' );
-				$foot.append( '<th scope="col">' + data.columns[ i ] + '</th>' );
+				var column_label = decode_entities( data.columns[ i ] );
+
+				args.columns.push( { data: data.columns[ i ], render: render_as_text } );
+				$head.append( $( '<th scope="col"></th>' ).text( column_label ) );
+				$foot.append( $( '<th scope="col"></th>' ).text( column_label ) );
 
 				// if this is a CSV import, add the column map headers and default-select where possible
 				if ( is_csv ) {
@@ -699,10 +740,10 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 		} else {
 			args.columns = [
 				{ data: 'checkbox' },
-				{ data: 'start_date' },
-				{ data: 'start_time' },
-				{ data: 'end_date' },
-				{ data: 'title' }
+				{ data: 'start_date', render: render_as_text },
+				{ data: 'start_time', render: render_as_text },
+				{ data: 'end_date', render: render_as_text },
+				{ data: 'title', render: render_as_text }
 			];
 			args.autoWidth = false;
 		}
@@ -765,48 +806,102 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 	};
 
 	/**
+	 * Builds the nodes of an error, warning or success message, keeping only bold text, line breaks and web links.
+	 *
+	 * Messages can carry text returned by the import service, so any other markup is shown as text.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param {string} message The message, which may contain markup.
+	 *
+	 * @return {DocumentFragment} The message nodes, safe to insert in the page.
+	 */
+	var message_nodes = function( message ) {
+		var allowed_tags = [ 'A', 'B', 'BR', 'STRONG' ];
+		var source = inert_document.createElement( 'div' );
+		var fragment = document.createDocumentFragment();
+
+		var copy_link_attributes = function( from, to ) {
+			var href = from.getAttribute( 'href' );
+
+			if ( ! href || ! /^https?:\/\//i.test( href ) ) {
+				return;
+			}
+
+			to.setAttribute( 'href', href );
+
+			if ( '_blank' === from.getAttribute( 'target' ) ) {
+				to.setAttribute( 'target', '_blank' );
+				to.setAttribute( 'rel', 'noopener noreferrer' );
+			}
+		};
+
+		var copy_children = function( from, to ) {
+			for ( var i = 0; i < from.childNodes.length; i++ ) {
+				var node = from.childNodes[ i ];
+
+				if ( Node.TEXT_NODE === node.nodeType ) {
+					to.appendChild( document.createTextNode( node.nodeValue ) );
+					continue;
+				}
+
+				if ( Node.ELEMENT_NODE !== node.nodeType ) {
+					continue;
+				}
+
+				if ( -1 === allowed_tags.indexOf( node.nodeName ) ) {
+					to.appendChild( document.createTextNode( node.outerHTML ) );
+					continue;
+				}
+
+				var element = document.createElement( node.nodeName );
+
+				if ( 'A' === node.nodeName ) {
+					copy_link_attributes( node, element );
+				}
+
+				copy_children( node, element );
+				to.appendChild( element );
+			}
+		};
+
+		source.innerHTML = null == message ? '' : String( message );
+		copy_children( source, fragment );
+
+		return fragment;
+	};
+
+	/**
 	 * Displays an error to a container on the page
+	 *
+	 * @since 6.18.6 Markup in the message other than bold text, line breaks and web links is shown as text.
 	 */
 	ea.fields.display_error = function( $container, message ) {
-		$container.prepend(
-			[
-				'<div class="notice notice-error">',
-					'<p>',
-						message,
-					'</p>',
-				'</div>'
-			].join( '' )
-		);
+		var $paragraph = $( '<p></p>' ).append( message_nodes( message ) );
+
+		$container.prepend( $( '<div class="notice notice-error"></div>' ).append( $paragraph ) );
 	};
 
 	/**
 	 * Displays a warning to a container on the page
+	 *
+	 * @since 6.18.6 Markup in the message other than bold text, line breaks and web links is shown as text.
 	 */
 	ea.fields.display_warning = function( $container, message ) {
-		$container.prepend(
-			[
-				'<div class="notice notice-warning">',
-				'<p>',
-				message,
-				'</p>',
-				'</div>'
-			].join( '' )
-		);
+		var $paragraph = $( '<p></p>' ).append( message_nodes( message ) );
+
+		$container.prepend( $( '<div class="notice notice-warning"></div>' ).append( $paragraph ) );
 	};
 
 	/**
 	 * displays a success message to a container on the page
+	 *
+	 * @since 6.18.6 Markup in the message other than bold text, line breaks and web links is shown as text.
 	 */
 	ea.fields.display_success = function( $container, message ) {
-		$container.prepend(
-			[
-				'<div class="notice notice-success">',
-					'<p>',
-						message,
-					'</p>',
-				'</div>'
-			].join( '' )
-		);
+		var $paragraph = $( '<p></p>' ).append( message_nodes( message ) );
+
+		$container.prepend( $( '<div class="notice notice-success"></div>' ).append( $paragraph ) );
 	};
 
 	/**
@@ -975,7 +1070,7 @@ window.tribe_aggregator = window.tribe_aggregator || {};
 					$field.data( { id: attachment.attributes.id, text: attachment.attributes.title } );
 					$field.val( attachment.attributes.id );
 					$field.trigger( 'change' );
-					$name.html( attachment.attributes.filename );
+					$name.text( attachment.attributes.filename );
 					$name.attr( 'title', attachment.attributes.filename );
 				} );
 			} );

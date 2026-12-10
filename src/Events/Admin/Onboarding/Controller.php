@@ -147,6 +147,7 @@ class Controller extends Controller_Contract {
 	 * Redirects users to the Guided Setup page when accessing any TEC settings or management page for the first time.
 	 *
 	 * @since 6.11.0
+	 * @since 6.18.6 Skip users who cannot access the Guided Setup page.
 	 *
 	 * @return void
 	 */
@@ -178,6 +179,11 @@ class Controller extends Controller_Contract {
 		);
 
 		if ( ! in_array( $post_type, $post_types, true ) ) {
+			return;
+		}
+
+		// Do not send users to a page they cannot open: they would land on a "not allowed" screen.
+		if ( ! $this->user_can_open_guided_setup() ) {
 			return;
 		}
 
@@ -221,7 +227,7 @@ class Controller extends Controller_Contract {
 		// Do not redirect users who cannot access the Guided Setup page. Leave the flag in place:
 		// it is site-wide and short-lived, so a user who can see the page should still be greeted
 		// if they are the next one to land in the admin.
-		if ( ! current_user_can( tribe( Landing_Page::class )->required_capability() ) ) {
+		if ( ! $this->user_can_open_guided_setup() ) {
 			return;
 		}
 
@@ -283,6 +289,20 @@ class Controller extends Controller_Contract {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether the current user can open the Guided Setup page.
+	 *
+	 * Uses the capability the page is registered with, so a redirect never lands on a page
+	 * WordPress would refuse.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @return bool Whether the current user can open the Guided Setup page.
+	 */
+	protected function user_can_open_guided_setup(): bool {
+		return current_user_can( tribe( Landing_Page::class )->required_capability() );
 	}
 
 	/**

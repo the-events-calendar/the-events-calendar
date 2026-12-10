@@ -9,8 +9,13 @@ import { isEmpty } from 'lodash';
 import * as actions from './actions';
 import * as selectors from './selectors';
 import { middlewares } from '@moderntribe/common/store';
+import { isValidPostId } from '@moderntribe/events/data/utils';
 
 export const fetchDetails = ( id ) => ( dispatch, getState ) => {
+	if ( ! isValidPostId( id ) ) {
+		return;
+	}
+
 	const state = getState();
 	const props = { name: id };
 	const isLoading = selectors.getIsLoading( state, props );

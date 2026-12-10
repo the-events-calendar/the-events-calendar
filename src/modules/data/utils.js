@@ -6,6 +6,16 @@ import { isUndefined, isNaN } from 'lodash';
 export const PREFIX_EVENTS_STORE = '@@MT/EVENTS';
 
 /**
+ * Checks whether a value can be used as a post ID in a REST route.
+ *
+ * @since 6.18.6
+ *
+ * @param {*} value The value to check.
+ * @return {boolean} Whether the value is a positive safe integer.
+ */
+export const isValidPostId = ( value ) => Number.isSafeInteger( value ) && value > 0;
+
+/**
  * Dispatch an action only if the attribute is present inside of the attributes
  *
  * @param {Object}   attributes Set of attributes associated with the block

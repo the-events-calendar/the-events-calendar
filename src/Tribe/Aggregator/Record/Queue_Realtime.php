@@ -1,10 +1,13 @@
 <?php
 
+use TEC\Events\Traits\Can_Edit_Events;
+
 /**
  * Facilitates "realtime" processing of an import result insertion queue while the user
  * remains within the editor by means of an ajax update loop.
  */
 class Tribe__Events__Aggregator__Record__Queue_Realtime {
+	use Can_Edit_Events;
 
 	/** @var Tribe__Events__Aggregator__Record__Queue_Interface */
 	protected $queue;
@@ -66,6 +69,13 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 		return $data;
 	}
 
+	/**
+	 * Renders the notice tracking the next interactive import waiting to be processed.
+	 *
+	 * @since 6.18.6 Renders nothing when the current user cannot manage the import record.
+	 *
+	 * @return string|false The notice HTML, or `false` when there is nothing to render.
+	 */
 	public function render_update_message() {
 		if ( ! Tribe__Events__Aggregator__Page::instance()->aggregator_should_load_scripts() ) {
 			return false;
@@ -75,6 +85,10 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 		$processor = tribe( 'events-aggregator.main' )->queue_processor;
 
 		if ( ! $this->record_id = $processor->next_waiting_record( true ) ) {
+			return false;
+		}
+
+		if ( ! $this->current_user_can_manage_record() ) {
 			return false;
 		}
 
@@ -121,6 +135,7 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 	 * Action to reply every time a heart beat is executed to send the progress of EA if an EA record is present.
 	 *
 	 * @since 5.4.0 Change the method signature to be a little bit less aggressive with enforcing types.
+	 * @since 6.18.6 Returns the response untouched when the current user cannot manage the import record.
 	 *
 	 * @param array<string, mixed> $response The current response object.
 	 * @param array<string, mixed> $data     An array with the data from the client.
@@ -138,6 +153,10 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 			return $response;
 		}
 
+		if ( ! $this->current_user_can_manage_record() ) {
+			return $response;
+		}
+
 		$data = $this->get_queue_progress_data();
 
 		if ( empty( $data ) ) {
@@ -150,6 +169,8 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 
 	/**
 	 * Handle queue ajax requests
+	 *
+	 * @since 6.18.6 Stops the update loop when the current user cannot manage the import record.
 	 */
 	public function ajax() {
 		$this->record_id = (int) tribe_get_request_var( 'record' );
@@ -160,6 +181,12 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 			$this->get_ajax_nonce_action(),
 			$this->get_unable_to_continue_processing_data()
 		);
+
+		if ( ! $this->current_user_can_manage_record() ) {
+			$this->ajax_operations->exit_data( $this->get_unable_to_continue_processing_data() );
+
+			return;
+		}
 
 		$data      = $this->get_queue_progress_data();
 		$exit_data = empty( $data ) ? '' : wp_json_encode( $data );
@@ -312,5 +339,25 @@ class Tribe__Events__Aggregator__Record__Queue_Realtime {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Whether the current user may follow and advance the import of the current record.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @return bool Whether the current user can edit events and, when the record exists, edit it.
+	 */
+	private function current_user_can_manage_record(): bool {
+		if ( ! $this->current_user_can_edit_events() ) {
+			return false;
+		}
+
+		// A record that no longer exists has no access to check: its queue is void and only reports the error.
+		if ( ! get_post( $this->record_id ) instanceof WP_Post ) {
+			return true;
+		}
+
+		return current_user_can( 'edit_post', $this->record_id );
 	}
 }

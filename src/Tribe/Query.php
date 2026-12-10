@@ -119,12 +119,15 @@ class Tribe__Events__Query {
 		$query->tribe_is_past = ( $is_main_query && 'past' === tribe_context()->get( 'event_display' ) )
 		                        || $event_display === 'past';
 
-		// Never allow 404 on month view.
+		// Never allow 404 on the events month view. Term archives and single items keep their own queried object.
 		if (
-			! $query->tribe_is_event_category
+			$query->tribe_is_event
 			&& $is_main_query
 			&& $event_display === Month_View::get_view_slug()
 			&& ! $query->is_tax()
+			&& ! $query->is_tag()
+			&& ! $query->is_category()
+			&& ! $query->is_singular()
 		) {
 			$query->is_post_type_archive = true;
 			$query->queried_object       = get_post_type_object( TEC::POSTTYPE );

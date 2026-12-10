@@ -846,6 +846,8 @@ class Tribe__Events__Venue extends Tribe__Events__Linked_Posts__Base { // phpcs:
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @since 6.18.6 The fetched venues are re-indexed from 0, so the first valid venue is always at index 0.
 	 */
 	public static function get_fetch_callback( $event ) {
 		$event = Tribe__Main::post_id_helper( $event );
@@ -878,7 +880,7 @@ class Tribe__Events__Venue extends Tribe__Events__Linked_Posts__Base { // phpcs:
 				? array_map( 'tribe_get_venue_object', $venue_ids )
 				: [];
 
-			return array_filter( $venues );
+			return array_values( array_filter( $venues ) );
 		};
 	}
 

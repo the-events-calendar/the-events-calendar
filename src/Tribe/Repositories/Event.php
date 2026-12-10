@@ -1354,6 +1354,7 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 	 * Updates the event venue meta and attributes.
 	 *
 	 * @since 6.18.3 Skips a password protected Venue the logged-in user cannot read.
+	 * @since 6.18.6 Keeps a Venue the Event already links, whether or not the logged-in user can read it.
 	 *
 	 * @param array $postarr The candidate post array for the update or insertion.
 	 *
@@ -1362,11 +1363,12 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 	protected function update_venues( array $postarr ) {
 		$venues_input = (array) $postarr['meta_input']['_EventVenueID'];
 		$venue_type   = Tribe__Events__Linked_Posts::instance()->get_type_args( Tribe__Events__Venue::POSTTYPE );
+		$stored_ids   = $this->get_stored_linked_ids( $postarr, '_EventVenueID' );
 
 		// If the venue type does not allow multiple, we just use the first one.
 		if ( empty( $venue_type['allow_multiple'] ) ) {
 			$first_venue = array_shift( $venues_input );
-			if ( ! $this->is_linkable( Tribe__Events__Venue::POSTTYPE, $first_venue ) ) {
+			if ( ! $this->is_linkable( Tribe__Events__Venue::POSTTYPE, $first_venue, $stored_ids ) ) {
 				unset( $postarr['meta_input']['_EventVenueID'] );
 				return $postarr;
 			}
@@ -1379,7 +1381,7 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 		// Only include valid venues.
 		$valid = [];
 		foreach ( $venues_input as $venue ) {
-			if ( ! $this->is_linkable( Tribe__Events__Venue::POSTTYPE, $venue ) ) {
+			if ( ! $this->is_linkable( Tribe__Events__Venue::POSTTYPE, $venue, $stored_ids ) ) {
 				continue;
 			}
 
@@ -1406,6 +1408,7 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 	 * Updates the event organizer meta and attributes.
 	 *
 	 * @since 6.18.3 Skips a password protected Organizer the logged-in user cannot read.
+	 * @since 6.18.6 Keeps an Organizer the Event already links, whether or not the logged-in user can read it.
 	 *
 	 * @param array $postarr The candidate post array for the update or insertion.
 	 *
@@ -1415,11 +1418,12 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 		$organizer_type = Tribe__Events__Linked_Posts::instance()->get_type_args( Tribe__Events__Organizer::POSTTYPE );
 
 		$organizers_input = (array) $postarr['meta_input']['_EventOrganizerID'];
+		$stored_ids       = $this->get_stored_linked_ids( $postarr, '_EventOrganizerID' );
 
 		// If the organizer type does not allow multiple, we just use the first one.
 		if ( ! $organizer_type['allow_multiple'] ) {
 			$first_organizer = array_shift( $organizers_input );
-			if ( ! $this->is_linkable( Tribe__Events__Organizer::POSTTYPE, $first_organizer ) ) {
+			if ( ! $this->is_linkable( Tribe__Events__Organizer::POSTTYPE, $first_organizer, $stored_ids ) ) {
 				unset( $postarr['meta_input']['_EventOrganizerID'] );
 				return $postarr;
 			}
@@ -1431,7 +1435,7 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 		// Only include valid organizers.
 		$valid = [];
 		foreach ( $organizers_input as $organizer ) {
-			if ( ! $this->is_linkable( Tribe__Events__Organizer::POSTTYPE, $organizer ) ) {
+			if ( ! $this->is_linkable( Tribe__Events__Organizer::POSTTYPE, $organizer, $stored_ids ) ) {
 				continue;
 			}
 			$valid[] = $organizer;
@@ -2002,20 +2006,51 @@ class Tribe__Events__Repositories__Event extends Tribe__Repository {
 	/**
 	 * Whether a post may be linked to the Event as the given linked post type.
 	 *
-	 * @since 6.18.3
+	 * A post the Event already links stays linked, matching `prune_invalid_linked_posts()`: an update must
+	 * not unlink a post someone else linked because the current user cannot read it.
 	 *
-	 * @param string $post_type The linked post type, e.g. Venue or Organizer.
-	 * @param mixed  $linked_id The linked post ID or object from the input.
+	 * @since 6.18.3
+	 * @since 6.18.6 Accepts the IDs the Event already links, which pass without the access check.
+	 *
+	 * @param string $post_type  The linked post type, e.g. Venue or Organizer.
+	 * @param mixed  $linked_id  The linked post ID or object from the input.
+	 * @param int[]  $stored_ids The IDs of the posts of this type the Event already links.
 	 *
 	 * @return bool Whether the post may be linked.
 	 */
-	private function is_linkable( string $post_type, $linked_id ): bool {
+	private function is_linkable( string $post_type, $linked_id, array $stored_ids = [] ): bool {
 		// Imports, CLI and cron run without a user and link posts on the site's behalf.
 		if ( ! is_user_logged_in() ) {
 			return get_post_type( $linked_id ) === $post_type;
 		}
 
+		$linked_post = get_post( $linked_id );
+
+		if (
+			$linked_post instanceof WP_Post
+			&& $post_type === $linked_post->post_type
+			&& in_array( $linked_post->ID, $stored_ids, true )
+		) {
+			return true;
+		}
+
 		return Tribe__Events__Linked_Posts::instance()->is_valid_linked_post( $post_type, $linked_id );
+	}
+
+	/**
+	 * Gets the IDs of the posts an existing Event links under a linked post meta key.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param array  $postarr  The candidate post array; it carries an `ID` only on update.
+	 * @param string $meta_key The linked post meta key, e.g. `_EventVenueID`.
+	 *
+	 * @return int[] The linked post IDs stored on the Event, empty for a new Event.
+	 */
+	private function get_stored_linked_ids( array $postarr, string $meta_key ): array {
+		$stored_links = Tribe__Events__Linked_Posts::instance()->get_stored_links( Arr::get( $postarr, 'ID', 0 ) );
+
+		return array_map( 'absint', Arr::get( $stored_links, $meta_key, [] ) );
 	}
 }
 

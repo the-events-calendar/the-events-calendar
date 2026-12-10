@@ -40,6 +40,13 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 			return tribe( 'tec.ignored-events' );
 		}
 
+		/**
+		 * Registers the Ignored Events admin script and its localized data.
+		 *
+		 * @since 6.18.6 Removed the `archive` localized data; `filter_bulk_actions()` adds the bulk action.
+		 *
+		 * @return void
+		 */
 		public function action_assets() {
 			$plugin   = Tribe__Events__Main::instance();
 			$localize = [];
@@ -62,12 +69,6 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				}
 			}
 
-			if ( isset( $_GET['post_status'] ) && self::$ignored_status === $_GET['post_status'] ) {
-				$localize['archive'] = [
-					'delete_label' => esc_html__( 'Delete Permanently', 'the-events-calendar' ),
-				];
-			}
-
 			$args = [
 				'localize'     => [
 					'name' => 'tribe_ignore_events',
@@ -86,6 +87,8 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 		/**
 		 * Filter the displayed bulk actions on the Ignored Events status.
 		 *
+		 * @since 6.18.6 Added the "Delete Permanently" bulk action.
+		 *
 		 * @param array $actions List of bulk actions.
 		 *
 		 * @return array
@@ -103,11 +106,19 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				unset( $actions['trash'] );
 			}
 
+			// WordPress handles the `delete` bulk action for any status; `action_pre_delete_event()` force-deletes ignored events.
+			if ( $post_type_obj && current_user_can( $post_type_obj->cap->delete_posts ) ) {
+				$actions['delete'] = esc_html__( 'Delete Permanently', 'the-events-calendar' );
+			}
+
 			return $actions;
 		}
 
 		/**
 		 * Makes sure that we have the Required Messages displaying correctly for the Legacy Events Warning.
+		 *
+		 * @since 6.18.6 The Undo link lists only the events the current user can restore, under a nonce bound to that list;
+		 *            a non-string `ids` request variable is ignored.
 		 *
 		 * @param array $messages  Array of arrays, with the CPT messages for each status.
 		 * @param array $counts    Array with the counts of each one of the messages.
@@ -119,7 +130,8 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				return $messages;
 			}
 
-			if ( ! isset( $_GET['ids'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: builds the notice after core's own nonce-checked trash redirect; the Undo link carries its own nonce.
+			if ( ! isset( $_GET['ids'] ) || ! is_string( $_GET['ids'] ) ) {
 				return $messages;
 			}
 
@@ -155,12 +167,19 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				$messages[ Tribe__Events__Main::POSTTYPE ]['trashed'] .= sprintf( _n( 'and %s post moved to Ignored.', 'and %s posts moved to Ignored.', $count_ignored, 'the-events-calendar' ), $count_ignored );
 			}
 
-			$args = [
-				'ids'          => preg_replace( '/[^0-9,]/', '', $_REQUEST['ids'] ),
+			$restorable = array_filter( $ignored, [ $this, 'current_user_can_restore' ] );
+
+			if ( ! $restorable ) {
+				return $messages;
+			}
+
+			$restore_ids = implode( ',', array_map( 'absint', $restorable ) );
+			$args        = [
+				'ids'          => $restore_ids,
 				'tribe-action' => 'tribe-restore',
 				'post_type'    => Tribe__Events__Main::POSTTYPE,
 			];
-			$url  = wp_nonce_url( add_query_arg( $args, 'edit.php' ), 'tribe-restore' );
+			$url         = wp_nonce_url( add_query_arg( $args, 'edit.php' ), $this->get_restore_nonce_action( $restore_ids ) );
 
 			// Cant `esc_url` this URL because it will make sprintf throw a warning on WP code.
 			$messages[ Tribe__Events__Main::POSTTYPE ]['trashed'] .= ' <a href="' . urldecode( $url ) . '" class="tribe-restore-link">' . esc_html__( 'Undo', 'the-events-calendar' ) . '</a>';
@@ -197,6 +216,7 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 		 * Action to Restore Events on the Single Page.
 		 *
 		 * @since 6.15.11 Moved check on action to earlier in the function to prevent warning from being logged.
+		 * @since 6.18.6 Restores only the event the nonce was created for, and only when the user can restore it.
 		 *
 		 * @return void|Redirect
 		 */
@@ -205,11 +225,13 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				return;
 			}
 
-			if ( ! wp_verify_nonce( tribe_get_request_var( '_wpnonce', '' ), 'restore-post_' . tribe_get_request_var( 'post', '' ) ) ) {
+			$post_id = absint( tribe_get_request_var( 'post', '' ) );
+
+			if ( ! wp_verify_nonce( tribe_get_request_var( '_wpnonce', '' ), 'restore-post_' . $post_id ) ) {
 				return;
 			}
 
-			$event = get_post( absint( tribe_get_request_var( 'post', '' ) ) );
+			$event = get_post( $post_id );
 
 			if ( ! $event instanceof WP_Post ) {
 				return;
@@ -237,25 +259,17 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 
 			$sendback = remove_query_arg( [ 'trashed', 'untrashed', 'deleted', 'locked', 'ids' ], $sendback );
 
-			if ( isset( $_REQUEST['ids'] ) ) {
-				$post_ids = explode( ',', $_REQUEST['ids'] );
-			} elseif ( ! empty( $_REQUEST['post'] ) ) {
-				$post_ids = array_map( 'intval', (array) $_REQUEST['post'] );
+			$restore_status = $this->get_restore_status( $event );
+
+			if ( ! $this->current_user_can_restore( $event, $restore_status ) ) {
+				wp_die( esc_html__( 'You do not have permission to restore this post.', 'the-events-calendar' ) );
 			}
 
-			$restored = 0;
-			foreach ( (array) $post_ids as $post_id ) {
-				if ( ! current_user_can( 'delete_post', $post_id ) ) {
-					wp_die( esc_html__( 'You do not have permission to restore this post.', 'the-events-calendar' ) );
-				}
-
-				if ( ! $this->restore_event( $post_id ) ) {
-					wp_die( esc_html__( 'Error restoring from Ignored Events.', 'the-events-calendar' ) );
-				}
-
-				++$restored;
+			if ( ! $this->restore_event_to_status( $event, $restore_status ) ) {
+				wp_die( esc_html__( 'Error restoring from Ignored Events.', 'the-events-calendar' ) );
 			}
-			$sendback = add_query_arg( 'restored', $restored, $sendback );
+
+			$sendback = add_query_arg( 'restored', 1, $sendback );
 
 			wp_redirect( $sendback );
 			exit;
@@ -264,6 +278,9 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 		/**
 		 * Allows Bulk Actions to work its magic (more complex than it needs to be).
 		 *
+		 * @since 6.18.6 Accepts only the list of events its nonce was created for, skips events that are no longer ignored,
+		 *            and restores nothing unless the user can restore every listed event.
+		 *
 		 * @return void|false
 		 */
 		public function action_restore_ignored() {
@@ -271,7 +288,7 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				return false;
 			}
 
-			if ( ! isset( $_GET['ids'] ) ) {
+			if ( ! isset( $_GET['ids'] ) || ! is_string( $_GET['ids'] ) ) {
 				return false;
 			}
 
@@ -279,19 +296,41 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 				return false;
 			}
 
-			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'tribe-restore' ) ) {
+			$restore_ids = preg_replace( '/[^0-9,]/', '', sanitize_text_field( wp_unslash( $_GET['ids'] ) ) );
+
+			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), $this->get_restore_nonce_action( $restore_ids ) ) ) {
 				return false;
 			}
 
-			$ids      = (array) explode( ',', $_GET['ids'] );
-			$restored = [];
+			$ids              = array_filter( array_map( 'absint', explode( ',', $restore_ids ) ) );
+			$restore_statuses = [];
 
 			foreach ( $ids as $id ) {
-				if ( ! current_user_can( 'delete_post', $id ) ) {
+				$event = get_post( $id );
+
+				// An event restored already, by a second click on Undo or the back button, has nothing left to restore.
+				if (
+					! $event instanceof WP_Post
+					|| Tribe__Events__Main::POSTTYPE !== $event->post_type
+					|| self::$ignored_status !== $event->post_status
+				) {
+					continue;
+				}
+
+				$restore_status = $this->get_restore_status( $event );
+
+				// Every event is checked before any is restored, so a refusal never leaves the list half restored.
+				if ( ! $this->current_user_can_restore( $event, $restore_status ) ) {
 					wp_die( esc_html__( 'You do not have permission to restore this post.', 'the-events-calendar' ) );
 				}
 
-				$restore = $this->restore_event( $id );
+				$restore_statuses[ $event->ID ] = $restore_status;
+			}
+
+			$restored = [];
+
+			foreach ( $restore_statuses as $id => $restore_status ) {
+				$restore = $this->restore_event_to_status( $id, $restore_status );
 
 				if ( ! $restore ) {
 					wp_die( esc_html__( 'Error restoring from Ignored Events.', 'the-events-calendar' ) );
@@ -406,6 +445,7 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 		 * Add the required Row Actions for the Ignored Events View.
 		 *
 		 * @since 6.15.14 Add data-ignore-event attribute when ignoring an event.
+		 * @since 6.18.6 Shows the Restore action only to users who can restore the event.
 		 *
 		 * @param  array       $actions List of the current actions
 		 * @param  int|WP_Post $post    WP Post ID or Object
@@ -456,7 +496,7 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 
 			$post_type_object = get_post_type_object( $event->post_type );
 
-			if ( current_user_can( 'delete_post', $event->ID ) ) {
+			if ( $this->current_user_can_restore( $event ) ) {
 				$actions['restore'] = sprintf(
 					'<a href="%s" aria-label="%s">%s</a>',
 					wp_nonce_url( admin_url( sprintf( $post_type_object->_edit_link . '&amp;action=tribe-restore', $event->ID ) ), 'restore-post_' . $event->ID ),
@@ -464,7 +504,9 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 					esc_attr( sprintf( __( 'Restore &#8220;%s&#8221; from the Ignored', 'the-events-calendar' ), $title ) ),
 					__( 'Restore', 'the-events-calendar' )
 				);
+			}
 
+			if ( current_user_can( 'delete_post', $event->ID ) ) {
 				$actions['delete'] = sprintf(
 					'<a href="%s" class="submitdelete" aria-label="%s">%s</a>',
 					get_delete_post_link( $event->ID, '', true ),
@@ -738,49 +780,7 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 		 * @return bool|int|WP_Error
 		 */
 		public function restore_event( $event ) {
-			$event = get_post( $event );
-
-			if ( ! $event instanceof WP_Post ) {
-				return false;
-			}
-
-			// If we are not in the Event CPT we don't care either.
-			if ( Tribe__Events__Main::POSTTYPE !== $event->post_type ) {
-				return null;
-			}
-
-			// A target that isn't currently ignored has nothing to restore from, for any caller.
-			if ( self::$ignored_status !== $event->post_status ) {
-				return false;
-			}
-
-			$restore_status = get_post_meta( $event->ID, self::$key_previous_status, true );
-
-			if ( empty( $restore_status ) ) {
-				/**
-				 * Which is the default Post status to Restore Ignored Events.
-				 *
-				 * @param  string   $post_status
-				 * @param  WP_Post  $event
-				 */
-				$restore_status = apply_filters( 'tribe_events_ignored_events_default_restore_status', 'publish', $event );
-			}
-
-			// Update only what we need.
-			$arguments = [
-				'ID'          => $event->ID,
-				'post_status' => $restore_status,
-			];
-
-			// Try to update back to the Event CPT.
-			$updated = wp_update_post( $arguments );
-
-			// Delete the previous status stored.
-			if ( $updated ) {
-				delete_post_meta( $event->ID, self::$key_previous_status );
-			}
-
-			return $updated;
+			return $this->restore_event_to_status( $event, null );
 		}
 
 		/**
@@ -1075,6 +1075,130 @@ if ( ! class_exists( 'Tribe__Events__Ignored_Events' ) ) {
 			}
 
 			return $counts;
+		}
+
+		/**
+		 * Whether the current user can restore an ignored event: it must be ignored, editable and deletable by them,
+		 * and publishable by them when it would be restored to a visible status.
+		 *
+		 * @since 6.18.6
+		 *
+		 * @param int|WP_Post $event          The event ID or object.
+		 * @param string|null $restore_status The status the event would be restored to; null resolves it from the event.
+		 *
+		 * @return bool Whether the current user can restore the event.
+		 */
+		private function current_user_can_restore( $event, ?string $restore_status = null ): bool {
+			$event = get_post( $event );
+
+			if ( ! $event instanceof WP_Post || self::$ignored_status !== $event->post_status ) {
+				return false;
+			}
+
+			if ( ! current_user_can( 'edit_post', $event->ID ) || ! current_user_can( 'delete_post', $event->ID ) ) {
+				return false;
+			}
+
+			$restore_status ??= $this->get_restore_status( $event );
+			$status_object    = get_post_status_object( $restore_status );
+
+			if (
+				! in_array( $restore_status, [ 'publish', 'future', 'private' ], true )
+				&& ! ( $status_object && $status_object->public )
+			) {
+				return true;
+			}
+
+			$post_type = get_post_type_object( $event->post_type );
+
+			return $post_type instanceof WP_Post_Type && current_user_can( $post_type->cap->publish_posts );
+		}
+
+		/**
+		 * Returns the status an ignored event is restored to.
+		 *
+		 * @since 6.18.6
+		 *
+		 * @param WP_Post $event The ignored event.
+		 *
+		 * @return string The status saved when the event was ignored, or the filtered default, normalized the way
+		 *                WordPress normalizes a post status on save, so the status checked is the status saved.
+		 */
+		private function get_restore_status( WP_Post $event ): string {
+			$restore_status = get_post_meta( $event->ID, self::$key_previous_status, true );
+
+			if ( ! $restore_status ) {
+				/**
+				 * Which is the default Post status to Restore Ignored Events.
+				 *
+				 * @since 6.18.6 Also runs, once per event, when the Restore row action and the Undo link are built, to check
+				 *            that the current user can restore the event.
+				 *
+				 * @param string  $post_status The status to restore the event to.
+				 * @param WP_Post $event       The ignored event.
+				 */
+				$restore_status = apply_filters( 'tribe_events_ignored_events_default_restore_status', 'publish', $event );
+			}
+
+			return sanitize_key( $restore_status );
+		}
+
+		/**
+		 * Restores an ignored event to a given status, so a handler saves the same status it authorized.
+		 *
+		 * @since 6.18.6
+		 *
+		 * @param int|WP_Post $event          Which event to try to convert.
+		 * @param string|null $restore_status The status to restore the event to; null resolves it from the event.
+		 *
+		 * @return bool|int|WP_Error|null The update result; false when the event cannot be restored, null when it is
+		 *                                not an event.
+		 */
+		private function restore_event_to_status( $event, ?string $restore_status ) {
+			$event = get_post( $event );
+
+			if ( ! $event instanceof WP_Post ) {
+				return false;
+			}
+
+			// If we are not in the Event CPT we don't care either.
+			if ( Tribe__Events__Main::POSTTYPE !== $event->post_type ) {
+				return null;
+			}
+
+			// A target that isn't currently ignored has nothing to restore from, for any caller.
+			if ( self::$ignored_status !== $event->post_status ) {
+				return false;
+			}
+
+			// Update only what we need.
+			$arguments = [
+				'ID'          => $event->ID,
+				'post_status' => $restore_status ?? $this->get_restore_status( $event ),
+			];
+
+			// Try to update back to the Event CPT.
+			$updated = wp_update_post( $arguments );
+
+			// Delete the previous status stored.
+			if ( $updated ) {
+				delete_post_meta( $event->ID, self::$key_previous_status );
+			}
+
+			return $updated;
+		}
+
+		/**
+		 * Returns the nonce action of the Undo link for a list of events.
+		 *
+		 * @since 6.18.6
+		 *
+		 * @param string $ids The comma-separated event IDs the link restores.
+		 *
+		 * @return string The nonce action.
+		 */
+		private function get_restore_nonce_action( string $ids ): string {
+			return 'tribe-restore_' . $ids;
 		}
 	}
 }

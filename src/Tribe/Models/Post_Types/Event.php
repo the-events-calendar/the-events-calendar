@@ -367,6 +367,7 @@ class Event extends Base {
 	 * Overrides the base method to convert date properties to I18n Dates.
 	 *
 	 * @since 6.0.3.1
+	 * @since 6.18.6 Resolves the Organizer names again for the current user instead of using the cached ones.
 	 *
 	 * @param array<string,mixed> $properties The properties to filter.
 	 *
@@ -386,6 +387,14 @@ class Event extends Base {
 
 			return $date;
 		}, $properties['dates'] ?? [] );
+
+		/*
+		 * The cache is shared by every user, while an unpublished Organizer's name is only for those who
+		 * can read it: the names cached for whoever loaded the Event first are not the reader's.
+		 */
+		if ( array_key_exists( 'organizer_names', $properties ) ) {
+			$properties['organizer_names'] = new Lazy_Collection( Organizer::get_fetch_names_callback( $this->post->ID ) );
+		}
 
 		return $properties;
 	}

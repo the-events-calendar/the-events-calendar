@@ -40,7 +40,7 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 		const POSTTYPE            = 'tribe_events';
 		const VENUE_POST_TYPE     = 'tribe_venue';
 		const ORGANIZER_POST_TYPE = 'tribe_organizer';
-		const VERSION             = '6.18.5.1';
+		const VERSION             = '6.18.6';
 
 		/**
 		 * Min Pro Addon.
@@ -3084,10 +3084,11 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 		 * Whether the current user may publish this post (used before `wp_publish_post` on linked venues/organizers).
 		 *
 		 * @since 6.15.19
+		 * @since 6.18.6 Requires `edit_post` on the linked post before `publish_post`.
 		 *
 		 * @param int $linked_post_id Post ID.
 		 *
-		 * @return bool
+		 * @return bool Whether the current user may publish the linked post.
 		 */
 		protected function user_can_publish_linked_post_for_user( int $linked_post_id ): bool {
 			$linked_post = get_post( $linked_post_id );
@@ -3096,9 +3097,15 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 				return false;
 			}
 
-			return 'publish' === $linked_post->post_status
-				? current_user_can( 'edit_post', $linked_post->ID )
-				: current_user_can( 'publish_post', $linked_post->ID );
+			/*
+			 * `publish_post` maps to the post type's `publish_posts` primitive alone, which Authors hold for Venues
+			 * and Organizers, so it does not stop them publishing a draft owned by someone else.
+			 */
+			if ( ! current_user_can( 'edit_post', $linked_post->ID ) ) {
+				return false;
+			}
+
+			return 'publish' === $linked_post->post_status || current_user_can( 'publish_post', $linked_post->ID );
 		}
 
 

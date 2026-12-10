@@ -672,6 +672,7 @@ class Tribe__Events__Organizer extends Tribe__Events__Linked_Posts__Base {
 	 * {@inheritDoc}
 	 *
 	 * @since 5.3.0 Changed the method to return Organizer post objects, not just organizer names.
+	 * @since 6.18.6 The fetched organizers are re-indexed from 0, so the first valid organizer is always at index 0.
 	 */
 	public static function get_fetch_callback( $event ) {
 		$event = Tribe__Main::post_id_helper( $event );
@@ -704,7 +705,7 @@ class Tribe__Events__Organizer extends Tribe__Events__Linked_Posts__Base {
 				? array_map( 'tribe_get_organizer_object', $organizer_ids )
 				: [];
 
-			return array_filter( $organizers );
+			return array_values( array_filter( $organizers ) );
 		};
 	}
 

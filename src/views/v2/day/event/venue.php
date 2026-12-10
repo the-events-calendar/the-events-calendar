@@ -12,8 +12,9 @@
  * @since 6.2.0 Added the `tec_events_view_venue_after_address` action.
  * @since 6.15.3 Added post password protection.
  * @since 6.18.4.1 Hides the Venue address from users who may not see the Venue.
+ * @since 6.18.6 Hides the Venue title from users who may not read the Venue.
  *
- * @version 6.18.4.1
+ * @version 6.18.6
  *
  * @var WP_Post $event The event post object with properties added by the `tribe_get_event` function.
  * @var string  $slug  The slug of the view.
@@ -32,7 +33,11 @@ $address              = $venue->address . ( $venue->address && $append_after_add
 ?>
 <address class="tribe-events-calendar-day__event-venue tribe-common-b2">
 	<span class="tribe-events-calendar-day__event-venue-title tribe-common-b2--bold">
-		<?php echo wp_kses_post( $venue->post_title ); ?>
+		<?php
+		if ( Tribe__Events__Linked_Posts::instance()->is_linked_post_readable( $venue->ID ) ) {
+			echo wp_kses_post( $venue->post_title );
+		}
+		?>
 	</span>
 	<span class="tribe-events-calendar-day__event-venue-address">
 		<?php if ( Tribe__Events__Linked_Posts::instance()->is_linked_post_visible( $venue->ID ) ) { ?>

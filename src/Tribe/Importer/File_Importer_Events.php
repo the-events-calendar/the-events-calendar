@@ -8,10 +8,20 @@ class Tribe__Events__Importer__File_Importer_Events extends Tribe__Events__Impor
 	protected $required_fields = [ 'event_name', 'event_start_date' ];
 
 	/**
+	 * The log message for the last record `is_valid_record()` rejected for its dates, or `false` for the default message.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @var string|false
+	 */
+	private $row_message = false;
+
+	/**
 	 * Searches the database for an existing event matching the one described
 	 * by the specified record.
 	 *
 	 * @since 3.2.0
+	 * @since 6.18.6 A record with an End Time and a blank End Date also matches an event ending at its start.
 	 *
 	 * @param array<mixed> $record An array of values from the Events CSV file.
 	 *
@@ -58,8 +68,21 @@ class Tribe__Events__Importer__File_Importer_Events extends Tribe__Events__Impor
 			];
 		}
 
+		/*
+		 * Earlier versions saved a row with an End Time and no End Date ending at its start,
+		 * so that row also matches the event it created that way.
+		 */
+		$end_on_start_date = ! $this->get_value_by_key( $record, 'event_end_date' )
+			&& $this->get_value_by_key( $record, 'event_end_time' );
+
 		// Optionally use the end date/time for matching, where available.
-		if ( ! empty( $end_date ) && ! $all_day ) {
+		if ( $end_date && ! $all_day && $end_on_start_date ) {
+			$meta_query[] = [
+				'key'     => '_EventEndDate',
+				'value'   => [ $end_date, $start_date ],
+				'compare' => 'IN',
+			];
+		} elseif ( $end_date && ! $all_day ) {
 			$meta_query[] = [
 				'key'   => '_EventEndDate',
 				'value' => $end_date,
@@ -180,6 +203,56 @@ class Tribe__Events__Importer__File_Importer_Events extends Tribe__Events__Impor
 	}
 
 	/**
+	 * Checks that the record has the required fields and a start, and an end when one is given, that can be read.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param array<mixed> $record An event record from the import.
+	 *
+	 * @return bool Whether the record can be imported.
+	 */
+	protected function is_valid_record( array $record ): bool {
+		$this->row_message = false;
+
+		if ( ! parent::is_valid_record( $record ) ) {
+			return false;
+		}
+
+		$start = trim( $this->get_value_by_key( $record, 'event_start_date' ) . ' ' . $this->get_value_by_key( $record, 'event_start_time' ) );
+
+		if ( false === strtotime( $start ) ) {
+			$this->row_message = $this->get_unreadable_date_message( $start );
+
+			return false;
+		}
+
+		$end = $this->get_event_end_date_string( $record );
+
+		if ( $end && false === strtotime( $end ) ) {
+			$this->row_message = $this->get_unreadable_date_message(
+				trim( $this->get_value_by_key( $record, 'event_end_date' ) . ' ' . $this->get_value_by_key( $record, 'event_end_time' ) )
+			);
+
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Gets the log message for a skipped row, naming the date that could not be read when that is the reason.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param int $row The row number in the CSV file.
+	 *
+	 * @return string The message for the import log.
+	 */
+	protected function get_skipped_row_message( $row ): string {
+		return false === $this->row_message ? parent::get_skipped_row_message( $row ) : $this->row_message;
+	}
+
+	/**
 	 * Get the event start date from the import record.
 	 *
 	 * @since 3.2.0
@@ -208,29 +281,79 @@ class Tribe__Events__Importer__File_Importer_Events extends Tribe__Events__Impor
 	 * Get the event end date from the import record.
 	 *
 	 * @since 3.2.0
+	 * @since 6.18.6 An End Time with a blank End Date ends on the start's day, or on the next day when it is earlier than the start time. An all-day record with a blank End Date ends on its start's day, whatever its End Time.
 	 *
 	 * @param array<mixed> $record An event record from the import.
 	 *
 	 * @return string $end_date The end date time string.
 	 */
 	private function get_event_end_date( array $record ) {
-		$start_date = $this->get_event_start_date( $record );
-		$end_date   = $this->get_value_by_key( $record, 'event_end_date' );
-		$end_time   = $this->get_value_by_key( $record, 'event_end_time' );
-		if ( empty( $end_date ) ) {
-			$end_date = $start_date;
-		}
-		if ( ! empty( $end_time ) ) {
-			$end_date .= ' ' . $end_time;
-		}
-		if ( ! empty( $end_date ) ) {
-			$end_date = date( 'Y-m-d H:i:s', strtotime( $end_date ) );
-		}
-		if ( $end_date < $start_date ) {
-			$end_date = $start_date;
+		$start_date     = $this->get_event_start_date( $record );
+		$given_end_date = $this->get_value_by_key( $record, 'event_end_date' );
+
+		/*
+		 * The save moves an all-day event's end to the end of its end date, so the
+		 * End Time of an all-day record must not move that date to the next day.
+		 */
+		if ( ! $given_end_date && Tribe__Date_Utils::is_all_day( $this->get_boolean_value_by_key( $record, 'event_all_day' ) ) ) {
+			return $start_date;
 		}
 
-		return $end_date;
+		$end = strtotime( $this->get_event_end_date_string( $record ) );
+
+		if ( false === $end ) {
+			return $start_date;
+		}
+
+		if ( ! $given_end_date && $end < strtotime( $start_date ) ) {
+			$end = strtotime( '+1 day', $end );
+		}
+
+		$end_date = gmdate( Tribe__Date_Utils::DBDATETIMEFORMAT, $end );
+
+		return $end_date < $start_date ? $start_date : $end_date;
+	}
+
+	/**
+	 * Gets the end date and time of the import record as a string `strtotime()` can read.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param array<mixed> $record An event record from the import.
+	 *
+	 * @return string The end date and time, on the start's date when the End Date is blank, or an empty string when the record has no end.
+	 */
+	private function get_event_end_date_string( array $record ): string {
+		$end_date = $this->get_value_by_key( $record, 'event_end_date' );
+		$end_time = $this->get_value_by_key( $record, 'event_end_time' );
+
+		if ( ! $end_time ) {
+			return $end_date;
+		}
+
+		if ( ! $end_date ) {
+			$end_date = $this->get_event_start_date( $record, true );
+		}
+
+		return $end_date . ' ' . $end_time;
+	}
+
+	/**
+	 * Gets the log message for the row being imported when one of its dates cannot be read.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param string $date The date and time as written in the file.
+	 *
+	 * @return string The message for the import log.
+	 */
+	private function get_unreadable_date_message( string $date ): string {
+		return sprintf(
+			/* translators: 1: The row number in the CSV file. 2: The date and time as written in the file. */
+			esc_html__( 'Row %1$d skipped: "%2$s" could not be read as a date and time. Use YYYY-MM-DD dates and HH:MM times.', 'the-events-calendar' ),
+			$this->get_last_completed_row(),
+			esc_html( $date )
+		);
 	}
 
 	/**

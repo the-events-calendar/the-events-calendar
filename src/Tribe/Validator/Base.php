@@ -44,6 +44,7 @@ class Tribe__Events__Validator__Base extends Tribe__Validator__Base
 	 * Whether a list or array of organizer post IDs only contains valid organizer IDs or not.
 	 *
 	 * @since 4.6
+	 * @since 6.18.6 Rejects Organizers the current user may not read.
 	 *
 	 * @param  string|array $organizers A list of organizer post IDs separated by the specified separator or an array
 	 *                                  of organizer post IDs.
@@ -53,10 +54,16 @@ class Tribe__Events__Validator__Base extends Tribe__Validator__Base
 	 * @return bool
 	 */
 	public function is_organizer_id_list( $organizers, $sep = ',' ) {
-		$sep        = is_string( $sep ) ? $sep : ',';
-		$organizers = Tribe__Utils__Array::list_to_array( $organizers, $sep );
+		$sep          = is_string( $sep ) ? $sep : ',';
+		$organizers   = Tribe__Utils__Array::list_to_array( $organizers, $sep );
+		$linked_posts = Tribe__Events__Linked_Posts::instance();
 
-		$valid = array_filter( $organizers, [ $this, 'is_organizer_id' ] );
+		$valid = array_filter(
+			$organizers,
+			fn( $organizer_id ) => is_numeric( $organizer_id )
+				&& $this->is_organizer_id( $organizer_id )
+				&& $linked_posts->is_linked_post_readable( absint( $organizer_id ) )
+		);
 
 		return ! empty( $organizers ) && count( $valid ) === count( $organizers );
 	}
@@ -216,6 +223,7 @@ class Tribe__Events__Validator__Base extends Tribe__Validator__Base
 	 * Whether a list or array of venue post IDs only contains valid venue IDs or not.
 	 *
 	 * @since 4.6
+	 * @since 6.18.6 Rejects Venues the current user may not read.
 	 *
 	 * @param  string|array $venues A list of venue post IDs separated by the specified separator or an array
 	 *                                  of venue post IDs.
@@ -225,10 +233,16 @@ class Tribe__Events__Validator__Base extends Tribe__Validator__Base
 	 * @return bool
 	 */
 	public function is_venue_id_list( $venues, $sep = ',' ) {
-		$sep    = is_string( $sep ) ? $sep : ',';
-		$venues = Tribe__Utils__Array::list_to_array( $venues, $sep );
+		$sep          = is_string( $sep ) ? $sep : ',';
+		$venues       = Tribe__Utils__Array::list_to_array( $venues, $sep );
+		$linked_posts = Tribe__Events__Linked_Posts::instance();
 
-		$valid = array_filter( $venues, [ $this, 'is_venue_id' ] );
+		$valid = array_filter(
+			$venues,
+			fn( $venue_id ) => is_numeric( $venue_id )
+				&& $this->is_venue_id( $venue_id )
+				&& $linked_posts->is_linked_post_readable( absint( $venue_id ) )
+		);
 
 		return ! empty( $venues ) && count( $valid ) === count( $venues );
 	}

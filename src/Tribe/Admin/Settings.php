@@ -14,6 +14,7 @@ use Tribe__Main;
 use Tribe__Settings_Tab as Tab;
 use TEC\Common\Configuration\Configuration;
 use Tribe__Template;
+use WP_Screen;
 
 class Settings {
 
@@ -303,6 +304,34 @@ class Settings {
 				],
 			]
 		);
+	}
+
+	/**
+	 * Adds the site settings page body class to the network settings page.
+	 *
+	 * The settings styles are scoped to the body class of the site settings page, and the
+	 * network page is registered under Settings, so WordPress gives it a different one.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param string $classes Space-separated list of admin body classes.
+	 *
+	 * @return string The filtered list of admin body classes.
+	 */
+	public function filter_network_admin_body_class( $classes ): string {
+		$screen = get_current_screen();
+
+		if ( ! $screen instanceof WP_Screen || 'settings_page_' . static::$settings_page_id . '-network' !== $screen->id ) {
+			return $classes;
+		}
+
+		$site_class = 'tribe_events_page_' . static::$settings_page_id;
+
+		if ( in_array( $site_class, preg_split( '/\s+/', trim( $classes ) ), true ) ) {
+			return $classes;
+		}
+
+		return trim( $classes . ' ' . $site_class );
 	}
 
 	/**

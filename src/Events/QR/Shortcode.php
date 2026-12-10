@@ -11,6 +11,7 @@ use Tribe\Shortcode\Shortcode_Abstract;
 use TEC\Common\QR\QR;
 use TEC\Events\QR\Routes;
 use Tribe\Utils\Element_Attributes;
+use Tribe__Events__Linked_Posts;
 
 /**
  * Class Shortcode
@@ -122,6 +123,8 @@ class Shortcode extends Shortcode_Abstract {
 	 * Get a descriptive text for the QR code based on its type and event.
 	 *
 	 * @since 6.12.0
+	 * @since 6.18.6 Uses the title of a specific post only when the current user may read it.
+	 *
 	 * @param int    $post_id The post ID.
 	 * @param string $mode    The QR code mode.
 	 * @return string The descriptive text for the QR code.
@@ -133,7 +136,7 @@ class Shortcode extends Shortcode_Abstract {
 			case 'upcoming':
 				return esc_html__( 'next upcoming event', 'the-events-calendar' );
 			case 'specific':
-				$title = get_the_title( $post_id );
+				$title = Tribe__Events__Linked_Posts::instance()->is_linked_post_readable( $post_id ) ? get_the_title( $post_id ) : '';
 				return $title ?: esc_html__( 'specific event', 'the-events-calendar' );
 			case 'next':
 				return esc_html__( 'next event in series', 'the-events-calendar' );

@@ -113,6 +113,7 @@ class Tribe__Events__Aggregator__Tabs__Scheduled extends Tribe__Events__Aggregat
 	 * Handles a bulk action submitted on the Scheduled Imports tab.
 	 *
 	 * @since 6.18.4 Returns early when the action is not one the tab supports, such as an empty bulk action.
+	 * @since 6.18.6 Refuses to run records that are not scheduled imports or that the current user cannot edit.
 	 *
 	 * @param array{action?: string, nonce?: string, records?: array<int|string>, ids?: string}|object|null $data The submitted request data; defaults to `$_POST['aggregator']`.
 	 *
@@ -160,7 +161,9 @@ class Tribe__Events__Aggregator__Tabs__Scheduled extends Tribe__Events__Aggregat
 				break;
 
 			case 'run-import':
-				list( $success, $errors ) = $this->action_run_import( $data->records );
+				list( $runnable, $refused ) = $this->split_runnable_records( $data->records );
+				list( $success, $errors )   = $this->action_run_import( $runnable );
+				$errors                     = $refused + $errors;
 				break;
 
 			default:
@@ -312,6 +315,9 @@ class Tribe__Events__Aggregator__Tabs__Scheduled extends Tribe__Events__Aggregat
 	/**
 	 * Run Imports for a given set of Records
 	 *
+	 * Performs no capability check: callers own the authorization, because background
+	 * callers such as the Eventbrite migration queue run without a logged-in user.
+	 *
 	 * @since 4.6.18
 	 *
 	 * @param  array  $records
@@ -422,4 +428,41 @@ class Tribe__Events__Aggregator__Tabs__Scheduled extends Tribe__Events__Aggregat
 		return ob_get_clean();
 	}
 
+	/**
+	 * Splits the records selected on the tab into the ones the current user may run and the refused ones.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @param array<int|string> $records The selected record IDs.
+	 *
+	 * @return array{0: array<int>, 1: array<int|string, WP_Error>} The record IDs to run, and the refusals keyed by record ID.
+	 */
+	private function split_runnable_records( array $records ): array {
+		$record_obj = Tribe__Events__Aggregator__Records::instance()->get_post_type();
+		$runnable   = [];
+		$refused    = [];
+
+		foreach ( array_filter( $records, 'is_numeric' ) as $record_id ) {
+			$record = Tribe__Events__Aggregator__Records::instance()->get_by_post_id( $record_id );
+
+			if ( tribe_is_error( $record ) ) {
+				$refused[ $record_id ] = $record;
+				continue;
+			}
+
+			if ( ! $record->is_schedule ) {
+				$refused[ $record->id ] = tribe_error( 'core:aggregator:run-import-not-scheduled', [ 'record' => $record ] );
+				continue;
+			}
+
+			if ( ! current_user_can( $record_obj->cap->edit_post, $record->id ) ) {
+				$refused[ $record->id ] = tribe_error( 'core:aggregator:run-import-permissions', [ 'record' => $record ] );
+				continue;
+			}
+
+			$runnable[] = $record->id;
+		}
+
+		return [ $runnable, $refused ];
+	}
 }

@@ -45,6 +45,7 @@ class Event_Query_Controller {
 	 *
 	 * @since 4.9.2
 	 * @since 6.17.0 Made $query explicitly nullable.
+	 * @since 6.18.6 Restricts to pre-filled posts while keeping the page defaults.
 	 *
 	 * @param \WP_Query|null $query The query object currently being filtered, if any.
 	 *
@@ -138,10 +139,10 @@ class Event_Query_Controller {
 			$is_paginated_view = in_array( $event_display, [ 'list', 'month', 'day' ], true );
 			if ( $is_paginated_view ) {
 				/*
-				 * Use the canonical TEC "Events per page" option key ('postsPerPage') first so
-				 * that upgraded sites — which may still have a stale 'posts_per_page' tribe
-				 * option from an older TEC version — get the correct current value.
-				 * Fall back to the legacy key, then to WordPress's "Blog pages show at most" setting.
+				 * Read the legacy 'posts_per_page' tribe option first, then the 'postsPerPage'
+				 * "Events per page" option, then WordPress's "Blog pages show at most" setting.
+				 * This is the order the `events_per_page` context location and the AJAX requests
+				 * use; changing it here alone would size the first page differently from the next.
 				 */
 				$per_page = max( 1, (int) tribe_get_option( 'posts_per_page', tribe_get_option( 'postsPerPage', get_option( 'posts_per_page', 12 ) ) ) );
 			}
@@ -183,7 +184,7 @@ class Event_Query_Controller {
 			 * While we're usually restricting the post results we might want to search by completely different
 			 * criteria; so let's move on.
 			 */
-			$orm_args = [ 'post__in', $post__in ];
+			$orm_args['post__in'] = $post__in;
 		}
 
 		/**

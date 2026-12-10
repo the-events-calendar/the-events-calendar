@@ -40,31 +40,6 @@ var tribe_ignore_events = 'undefined' !== typeof tribe_ignore_events ? tribe_ign
 	} );
 
 	/**
-	 * Modify Archive page elements
-	 */
-	$( function () {
-		// Verify that all WP variables exists
-		if ( -1 !== [ typeof pagenow, typeof typenow, typeof adminpage ].indexOf( 'undefined' ) ) {
-			return false;
-		}
-
-		// We are not on the correct Page
-		if ( 'edit-tribe_events' !== pagenow || 'tribe_events' !== typenow || 'edit-php' !== adminpage ) {
-			return false;
-		}
-
-		if ( 'undefined' === typeof data.archive ) {
-			return false;
-		}
-
-		const $selects = $( '#bulk-action-selector-top, #bulk-action-selector-bottom' );
-
-		$selects.each( function () {
-			const $this = $( this );
-			$this.append( $( '<option>', { value: 'delete', text: data.archive.delete_label } ) );
-		} );
-	} );
-	/**
 	 * Modify Single page elements
 	 */
 	$( function () {

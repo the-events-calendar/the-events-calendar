@@ -75,6 +75,14 @@ class Tribe__Events__Aggregator__Errors {
 			__( 'You do not have permission to delete this record.', 'the-events-calendar' )
 		);
 		tribe_register_error(
+			'core:aggregator:run-import-not-scheduled',
+			__( 'Only scheduled imports can be run from this screen.', 'the-events-calendar' )
+		);
+		tribe_register_error(
+			'core:aggregator:run-import-permissions',
+			__( 'You do not have permission to run this import.', 'the-events-calendar' )
+		);
+		tribe_register_error(
 			'core:aggregator:http_request-limit',
 			__(
 				'During scheduled import, the limit of HTTP requests was reached and the import was rescheduled.',
