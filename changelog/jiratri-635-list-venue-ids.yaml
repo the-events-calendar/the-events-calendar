@@ -1,0 +1,5 @@
+significance: patch
+type: fixed
+entry: Resolve integer venue IDs before rendering the list event venue and skip
+  unavailable venues.
+timestamp: 2026-12-11T09:35:01.779Z

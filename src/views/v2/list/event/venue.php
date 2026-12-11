@@ -26,8 +26,15 @@ if ( ! $event->venues->count() ) {
 	return;
 }
 
+$venue = $event->venues[0];
+if ( is_int( $venue ) ) {
+	$venue = tribe_get_venue_object( $venue );
+}
+if ( ! $venue instanceof WP_Post ) {
+	return;
+}
+
 $separator            = esc_html_x( ', ', 'Address separator', 'the-events-calendar' );
-$venue                = $event->venues[0];
 $append_after_address = array_filter( array_map( 'trim', [ $venue->state_province, $venue->state, $venue->province ] ) );
 $address              = $venue->address . ( $venue->address && ( $append_after_address || $venue->city ) ? $separator : '' );
 ?>
