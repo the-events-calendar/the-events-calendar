@@ -439,6 +439,8 @@ class Tribe__Events__Aggregator__CLI__Command {
 	 * This is a full end-to-end handling of the request; the method will queue the import on the Service,
 	 * fetch the data from it and import the returned data (if any).
 	 *
+	 * @since 6.18.7 Reported a reply without data by its status and message instead of the whole reply.
+	 *
 	 * @param array $assoc_args
 	 * @param object|WP_Error $queue_result The result of the queue operation on the Service
 	 * @param Tribe__Events__Aggregator__Record__Abstract $record
@@ -489,7 +491,7 @@ class Tribe__Events__Aggregator__CLI__Command {
 		}
 
 		if ( ! property_exists( $response->data, 'events' ) ) {
-			WP_CLI::error( 'Empty event data; response was ' . wp_json_encode( $response ) );
+			WP_CLI::error( 'Empty event data; ' . $this->describe_response( $response ) );
 		}
 
 		$items = $response->data->events;
@@ -503,7 +505,7 @@ class Tribe__Events__Aggregator__CLI__Command {
 		WP_CLI::log( "Received data for {$events_count} event(s) from the service." );
 
 		if ( empty( $response->data ) ) {
-			WP_CLI::error( 'Empty data; response was ' . wp_json_encode( $response ) );
+			WP_CLI::error( 'Empty data; ' . $this->describe_response( $response ) );
 		}
 
 		$progress = WP_CLI\Utils\make_progress_bar( 'Inserting posts', $events_count, $interval = 100 );
@@ -608,5 +610,26 @@ class Tribe__Events__Aggregator__CLI__Command {
 		if ( empty( $split ) ) {
 			WP_CLI::error( 'the --column_map argument should contain a comma-separated list of column names for CSV imports.' );
 		}
+	}
+
+	/**
+	 * Describes a service reply by its status and message, leaving out the event data it carries.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param object $response The reply of the service.
+	 *
+	 * @return string The reply's status and message.
+	 */
+	private function describe_response( $response ) {
+		$status  = Tribe__Utils__Array::get( $response, 'status', '' );
+		$message = Tribe__Utils__Array::get( $response, 'message', '' );
+
+		return sprintf(
+			/* translators: 1: The status of the service reply. 2: The message of the service reply. */
+			__( 'the service replied with status "%1$s" and message "%2$s".', 'the-events-calendar' ),
+			is_scalar( $status ) ? "{$status}" : '',
+			is_scalar( $message ) ? "{$message}" : ''
+		);
 	}
 }

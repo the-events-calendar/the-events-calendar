@@ -110,7 +110,14 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 		$meta['preview'] = true;
 
 		if ( ! empty( $post_data['import_id'] ) ) {
-			$this->handle_import_finalize( $post_data );
+			$post_data['import_type'] = $meta['type'];
+
+			$finalized = $this->handle_import_finalize( $post_data );
+
+			if ( is_wp_error( $finalized ) || ( is_array( $finalized ) && ! empty( $finalized['error'] ) ) ) {
+				return $base_error;
+			}
+
 			return true;
 		}
 
@@ -130,6 +137,17 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 		return $result;
 	}
 
+	/**
+	 * Saves the submitted options on a previewed import and starts it.
+	 *
+	 * @since 4.3
+	 * @since 6.18.7 Refused an import the current user cannot edit, one already finalized, and one submitted with another origin or import type.
+	 *
+	 * @param array<string, mixed> $data The submitted import options, including `import_id`, `origin` and `import_type`.
+	 *
+	 * @return array{error: array<string>, success: array<string>, warning: array<string>}|WP_Error|null The error
+	 *         messages when the import was refused, a `WP_Error` when its schedule could not be created, `null` once it started.
+	 */
 	public function handle_import_finalize( $data ) {
 		$this->messages = array(
 			'error'   => array(),
@@ -137,7 +155,21 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 			'warning' => array(),
 		);
 
-		$record = Tribe__Events__Aggregator__Records::instance()->get_by_import_id( $data['import_id'] );
+		$record = Tribe__Events__Aggregator__Records::instance()->get_editable_by_import_id( $data['import_id'], $data['origin'] ?? '' );
+
+		if ( ! tribe_is_error( $record ) ) {
+			$submitted_type = empty( $data['import_type'] ) ? 'manual' : $data['import_type'];
+			$record_type    = empty( $record->meta['type'] ) ? 'manual' : $record->meta['type'];
+
+			/*
+			 * A finalized import already ran, and the record's type, not the submitted one, decides below
+			 * whether a schedule is created: either way the submission is not the import that was previewed.
+			 * This is a read, not a lock, so two submissions that arrive together can both pass it.
+			 */
+			if ( ! empty( $record->meta['finalized'] ) || $submitted_type !== $record_type ) {
+				$record = tribe_error( 'core:aggregator:invalid-import-id', [], [ $data['import_id'] ] );
+			}
+		}
 
 		if ( tribe_is_error( $record ) ) {
 			$this->messages['error'][] = $record->get_error_message();
@@ -517,7 +549,7 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 
 		$import_id = tec_get_request_var( 'import_id', 0 );
 
-		$record = Tribe__Events__Aggregator__Records::instance()->get_by_import_id( $import_id );
+		$record = Tribe__Events__Aggregator__Records::instance()->get_editable_by_import_id( $import_id );
 
 		if ( tribe_is_error( $record ) ) {
 			wp_send_json_error( $record );

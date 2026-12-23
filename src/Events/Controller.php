@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace TEC\Events;
 
 use TEC\Common\Contracts\Provider\Controller as Controller_Contract;
+use TEC\Events\Aggregator\Key_Storage\Controller as Aggregator_Key_Storage_Controller;
 use TEC\Events\Blocks\Controller as Blocks_Controller;
 use TEC\Events\Block_Templates\Controller as Block_Templates_Controller;
 use TEC\Events\Integrations\Provider as Integrations_Provider;
@@ -44,6 +45,7 @@ class Controller extends Controller_Contract {
 	 * Returns the controllers to register.
 	 *
 	 * @since 6.15.0
+	 * @since 6.18.7 Added the Event Aggregator key storage controller.
 	 *
 	 * @return array<array<class-string>>
 	 */
@@ -70,6 +72,7 @@ class Controller extends Controller_Contract {
 			[ Category_Colors_Controller::class ],
 			[ Calendar_Embeds_Controller::class ],
 			[ REST_Controller::class ],
+			[ Aggregator_Key_Storage_Controller::class ],
 		];
 	}
 

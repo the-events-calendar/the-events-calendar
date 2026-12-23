@@ -13,7 +13,15 @@ use TEC\Events\Custom_Tables\V1\Migration\String_Dictionary;
 		<li>
 			<?php
 			if ( $event->error ) {
-				echo $event->error;
+				echo wp_kses(
+					$event->error,
+					[
+						'a' => [
+							'href'   => [],
+							'target' => [],
+						],
+					]
+				);
 			} else {
 				?>
 				<a target="_blank"

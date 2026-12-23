@@ -3,6 +3,33 @@
 abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 	extends Tribe__Events__REST__V1__Endpoints__Base {
 	/**
+	 * The maximum number of characters a linked post search may contain.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @var int
+	 */
+	protected const SEARCH_MAX_LENGTH = 100;
+
+	/**
+	 * The maximum number of words a linked post search may contain.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @var int
+	 */
+	protected const SEARCH_MAX_WORDS = 10;
+
+	/**
+	 * The minimum number of characters a word needs to be searched for; shorter words are ignored.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @var int
+	 */
+	protected const SEARCH_MIN_WORD_LENGTH = 2;
+
+	/**
 	 * @var string The post type managed by this archive
 	 */
 	protected $post_type = '';
@@ -25,6 +52,15 @@ abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 	 * @var int The total number of posts according to the current request parameters and user access rights.
 	 */
 	protected $total;
+
+	/**
+	 * The password the request being handled carries, empty when it carries none.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @var string
+	 */
+	protected $search_password = '';
 
 	/**
 	 * Tribe__Events__REST__V1__Endpoints__Archive_Event constructor.
@@ -279,9 +315,12 @@ abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 	 *
 	 * The constraint is applied to the query rather than to its results so that the pagination and
 	 * `found_posts` count stay consistent with the posts that are returned. A post qualifies when its
-	 * status is one the user can read for any author, or when the user authored it.
+	 * status is one the user can read for any author, or when the user authored it. A search matches a
+	 * password-protected post only when the user authored it or the request carries its password.
 	 *
 	 * @since 6.17.3.1
+	 * @since 6.18.7 Kept password-protected posts out of search queries unless the user authored them or the
+	 *            request carries their password.
 	 *
 	 * @param string        $where The `WHERE` clause of the query.
 	 * @param WP_Query|null $query The query being filtered.
@@ -313,6 +352,25 @@ abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 		$where .= empty( $clauses )
 			? ' AND 1=0 '
 			: ' AND ( ' . implode( ' OR ', $clauses ) . ' ) ';
+
+		/*
+		 * WordPress keeps password-protected posts out of a search only for logged-out users, although a
+		 * logged-in user can learn the protected content the same way, by testing guesses against it.
+		 */
+		if ( $query instanceof WP_Query && '' !== $query->get( 's', '' ) ) {
+			$searchable = [ "{$wpdb->posts}.post_password = ''" ];
+
+			if ( $user_id ) {
+				$searchable[] = $wpdb->prepare( "{$wpdb->posts}.post_author = %d", $user_id );
+			}
+
+			// The column collation is case-insensitive, a post password is not.
+			if ( '' !== $this->search_password ) {
+				$searchable[] = $wpdb->prepare( "BINARY {$wpdb->posts}.post_password = %s", $this->search_password );
+			}
+
+			$where .= ' AND ( ' . implode( ' OR ', $searchable ) . ' ) ';
+		}
 
 		return $where;
 	}
@@ -391,6 +449,51 @@ abstract class Tribe__Events__REST__V1__Endpoints__Archive_Base
 		);
 
 		return array_values( $readable );
+	}
+
+	/**
+	 * Returns the words of a search that the linked post lookup will match, or an error when the search is out
+	 * of bounds.
+	 *
+	 * The search is split the way the lookup's matching strategy splits it, so the words counted here are the
+	 * ones it queries for.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @see Tribe__Duplicate__Strategy__Like::get_where_frags()
+	 *
+	 * @param string $search The search string from the request.
+	 *
+	 * @return string[]|WP_Error The words to search for, or an error when the search is too long, has too many
+	 *                           words or has no word long enough to search for.
+	 */
+	protected function get_search_words( string $search ) {
+		$words = [];
+
+		if ( mb_strlen( $search ) <= self::SEARCH_MAX_LENGTH ) {
+			$words = preg_split( '/[^a-z\d-]+/i', $search, -1, PREG_SPLIT_NO_EMPTY );
+			$words = array_values(
+				array_filter(
+					$words,
+					static function ( $word ) {
+						return strlen( trim( $word, '-' ) ) >= self::SEARCH_MIN_WORD_LENGTH;
+					}
+				)
+			);
+		}
+
+		if ( $words && count( $words ) <= self::SEARCH_MAX_WORDS ) {
+			return $words;
+		}
+
+		$message = sprintf(
+			$this->messages->get_message( 'archive-bad-search-terms' ),
+			self::SEARCH_MAX_LENGTH,
+			self::SEARCH_MAX_WORDS,
+			self::SEARCH_MIN_WORD_LENGTH
+		);
+
+		return new WP_Error( 'archive-bad-search-terms', $message, [ 'status' => 400 ] );
 	}
 
 	/**

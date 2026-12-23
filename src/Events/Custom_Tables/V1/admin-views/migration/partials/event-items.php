@@ -10,7 +10,15 @@ use TEC\Events\Custom_Tables\V1\Migration\Reports\Event_Report;
 	<div class="tec-ct1-upgrade-event-item">
 		<?php
 		if ( $event->error ) {
-			echo $event->error;
+			echo wp_kses(
+				$event->error,
+				[
+					'a' => [
+						'href'   => [],
+						'target' => [],
+					],
+				]
+			);
 		} else {
 			?>
 			<a target="_blank"

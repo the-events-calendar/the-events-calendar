@@ -1,4 +1,7 @@
 <?php
+
+use TEC\Common\Encryption\Secrets\Registry;
+
 /**
  * Fetch the Tribe Settings to use on the JS side
  *
@@ -20,6 +23,7 @@ class Tribe__Events__Editor__Settings {
 	 * Based on a set of rules determines if a Tribe Option is private or not
 	 *
 	 * @since 4.7
+	 * @since 6.18.7 Treats the options declared as secrets as private.
 	 *
 	 * @param string $key Which key we are checking against
 	 *
@@ -37,7 +41,8 @@ class Tribe__Events__Editor__Settings {
 			}
 		}
 
-		return false;
+		return class_exists( Registry::class )
+			&& tribe( Registry::class )->is_declared( Tribe__Main::OPTIONNAME, (string) $key );
 	}
 
 	/**

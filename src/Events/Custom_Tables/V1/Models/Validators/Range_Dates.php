@@ -10,6 +10,10 @@
 namespace TEC\Events\Custom_Tables\V1\Models\Validators;
 
 use DateTimeInterface;
+use DateTimeZone;
+use TEC\Events\Custom_Tables\V1\Models\Event;
+use TEC\Events\Custom_Tables\V1\Models\Model;
+use TEC\Events\Custom_Tables\V1\Models\Occurrence;
 use Tribe__Date_Utils as Dates;
 
 /**
@@ -36,5 +40,30 @@ class Range_Dates {
 		$end   = Dates::build_date_object( $end );
 
 		return $end >= $start;
+	}
+
+	/**
+	 * Gets the timezone the local dates of an Event or Occurrence model are in.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param Model $model The Event or Occurrence model.
+	 *
+	 * @return string|null The Event timezone, or null when there is none, so the site timezone is used.
+	 */
+	public function get_model_timezone( Model $model ): ?string {
+		if ( $model instanceof Occurrence ) {
+			$event = Event::find( $model->event_id );
+
+			return $event instanceof Event && $event->timezone ? $event->timezone : null;
+		}
+
+		$timezone = $model->timezone;
+
+		if ( $timezone instanceof DateTimeZone ) {
+			return $timezone->getName();
+		}
+
+		return $timezone ?: null;
 	}
 }

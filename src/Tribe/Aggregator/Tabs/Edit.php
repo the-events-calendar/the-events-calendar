@@ -34,7 +34,35 @@ class Tribe__Events__Aggregator__Tabs__Edit extends Tribe__Events__Aggregator__T
 
 		add_action( 'wp_ajax_tribe_aggregator_preview_import', [ $this, 'ajax_preview_import' ] );
 
+		add_action( 'tribe_aggregator_page_request', [ $this, 'deny_access_without_edit_permission' ], 5 );
 		add_action( 'tribe_aggregator_page_request', [ $this, 'handle_submit' ] );
+	}
+
+	/**
+	 * Refuses the Edit tab request unless it names an import record the current user can edit.
+	 *
+	 * It runs on the page request, before any output, so the record's settings never reach the page.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @return void
+	 */
+	public function deny_access_without_edit_permission(): void {
+		if ( ! $this->is_active() ) {
+			return;
+		}
+
+		$record = Tribe__Events__Aggregator__Records::instance()->get_editable_by_post_id( tec_get_request_var( 'id', 0 ) );
+
+		if ( ! tribe_is_error( $record ) ) {
+			return;
+		}
+
+		wp_die(
+			esc_html__( 'You do not have permission to edit this import.', 'the-events-calendar' ),
+			'',
+			403
+		);
 	}
 
 	public function enqueue_media() {

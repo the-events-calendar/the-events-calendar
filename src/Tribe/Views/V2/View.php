@@ -1353,11 +1353,12 @@ class View implements View_Interface {
 	 * Returns the number of events a View should show per page, bounded to a safe maximum.
 	 *
 	 * The value can be driven by the `posts_per_page` request variable through the Context, so it is
-	 * capped here to keep unauthenticated requests from forcing unbounded repository queries. It is
-	 * also kept at one or more: with zero, the look-ahead event would be the only one fetched, and the
-	 * View would render empty pages that never advance.
+	 * capped by `bound_events_per_page()` to keep unauthenticated requests from forcing unbounded
+	 * repository queries. It is also kept at one or more: with zero, the look-ahead event would be the
+	 * only one fetched, and the View would render empty pages that never advance.
 	 *
 	 * @since 6.18.1
+	 * @since 6.18.7 Moved the bounding to `bound_events_per_page()`.
 	 *
 	 * @param Context|null $context The context to read the value from, or `null` to use the View Context.
 	 *
@@ -1365,7 +1366,21 @@ class View implements View_Interface {
 	 */
 	public function get_events_per_page( ?Context $context = null ): int {
 		$context ??= $this->get_context();
-		$per_page = max( 1, absint( $context->get( 'events_per_page', 12 ) ) );
+
+		return $this->bound_events_per_page( $context->get( 'events_per_page', 12 ) );
+	}
+
+	/**
+	 * Bounds a number of events per page to at least one and at most the filtered maximum.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param mixed $per_page The number of events per page to bound; any value that is not a positive integer becomes one.
+	 *
+	 * @return int The bounded number of events per page, at least one.
+	 */
+	protected function bound_events_per_page( $per_page ): int {
+		$per_page = max( 1, absint( $per_page ) );
 
 		/**
 		 * Filters the maximum number of events a View will fetch per page.

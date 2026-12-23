@@ -316,6 +316,7 @@ class Tribe__Events__Aggregator__Record__Queue_Processor {
 	 * Builds the correct class of queue.
 	 *
 	 * @since 4.6.16
+	 * @since 6.18.7 Named the type of an invalid record instead of printing it.
 	 *
 	 * @param int|Tribe__Events__Aggregator__Record__Abstract $record     A record object or ID
 	 * @param array|string                                    $items
@@ -341,7 +342,7 @@ class Tribe__Events__Aggregator__Record__Queue_Processor {
 				return new Tribe__Events__Aggregator__Record__Void_Queue( $record );
 			}
 
-			return new Tribe__Events__Aggregator__Record__Void_Queue( __( 'There was an error building the record queue: ', 'the-events-calendar' ) . print_r( $record, true ) );
+			return new Tribe__Events__Aggregator__Record__Void_Queue( __( 'There was an error building the record queue: ', 'the-events-calendar' ) . ( is_object( $record ) ? get_class( $record ) : gettype( $record ) ) );
 		}
 
 		/** @var Tribe__Events__Aggregator__Settings $settings */

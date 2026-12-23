@@ -297,6 +297,7 @@ class Tribe__Events__Aggregator__Processes__Import_Events extends Tribe__Process
 	 * Inserts an event.
 	 *
 	 * @since 4.6.16
+	 * @since 6.18.7 Logged a failed insertion by the event's global ID and the redacted exception, and recorded it as skipped by the global ID, or the record ID and a hash of the data, instead of its data.
 	 *
 	 * @param int $record_id
 	 * @param object $data
@@ -338,20 +339,25 @@ class Tribe__Events__Aggregator__Processes__Import_Events extends Tribe__Process
 
 			$activity = $record->insert_posts( [ $data ] );
 		} catch ( Exception $e ) {
+			$global_id = Tribe__Utils__Array::get( $data, 'global_id', '' );
+			$global_id = is_scalar( $global_id ) ? "{$global_id}" : '';
+
+			// The event data holds organizer and venue contact details, so only its global ID and a redacted message are logged.
 			/** @var Tribe__Log $logger */
 			$logger = tribe( 'logger' );
 			$logger->log_error(
 				sprintf(
-					"Error while importing an event for the record %d: %s\nData: %s",
+					'Error while importing the event %s for the record %d: %s: %s',
+					'' !== $global_id ? $global_id : '(no global ID)',
 					$record_id,
-					$e->getMessage(),
-					json_encode( $data )
+					get_class( $e ),
+					$this->redact_event_data( $e->getMessage(), $data )
 				),
 				'Event Aggregator Import'
 			);
+			// Without a global ID, a hash of the data keeps each failed event its own entry in the activity.
 			$activity         = new Tribe__Events__Aggregator__Record__Activity();
-			$data             = (array) $data;
-			$event_identifier = Tribe__Utils__Array::get( $data, 'global_id', reset( $data ) );
+			$event_identifier = '' !== $global_id ? $global_id : $record_id . '-' . md5( wp_json_encode( $data ) ?: '' );
 			$activity->add( 'event', 'skipped', [ $event_identifier ] );
 		}
 
@@ -480,5 +486,58 @@ class Tribe__Events__Aggregator__Processes__Import_Events extends Tribe__Process
 		$record->set_status_as_success();
 		$record->delete_meta( 'queue' );
 		$record->delete_meta( 'in_progress' );
+	}
+
+	/**
+	 * Removes event data and email addresses from an exception message, and caps its length.
+	 *
+	 * An exception thrown while inserting the event, or by a filter callback, can repeat
+	 * the organizer or venue details it was handed.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param string       $message The exception message.
+	 * @param array|object $data    The event data.
+	 *
+	 * @return string The message with every event value and email address replaced by `[redacted]`.
+	 */
+	private function redact_event_data( $message, $data ) {
+		$values = [];
+		$short  = [];
+		$fields = json_decode( wp_json_encode( $data ), true );
+		$fields = is_array( $fields ) ? $fields : [];
+		array_walk_recursive(
+			$fields,
+			static function ( $value, $key ) use ( &$values, &$short ) {
+				if ( 'global_id' === $key || ! is_string( $value ) ) {
+					return;
+				}
+
+				// A two-character value is only redacted as a whole word, so the text around it stays readable.
+				if ( 2 === strlen( $value ) ) {
+					$short[] = '/\\b' . preg_quote( $value, '/' ) . '\\b/u';
+				} elseif ( strlen( $value ) > 2 ) {
+					// A message can repeat the value JSON-encoded, with escaped slashes and Unicode.
+					$values[] = $value;
+					$values[] = trim( wp_json_encode( $value ) ?: '', '"' );
+				}
+			}
+		);
+		usort(
+			$values,
+			static function ( $a, $b ) {
+				return strlen( $b ) - strlen( $a );
+			}
+		);
+
+		$message = str_replace( $values, '[redacted]', $message );
+		$message = $short ? preg_replace( $short, '[redacted]', $message ) : $message;
+		if ( null === $message ) {
+			return '[unreadable message]';
+		}
+
+		$message = preg_replace( '/[^\s@]+@[^\s@]+\.[^\s@.,;]+/', '[redacted]', $message );
+
+		return mb_substr( $message, 0, 200 );
 	}
 }

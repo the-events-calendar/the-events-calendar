@@ -481,6 +481,40 @@ class Tribe__Events__Aggregator__Records {
 	}
 
 	/**
+	 * Returns the Record object for the given post ID, when the current user may edit it.
+	 *
+	 * A record the current user cannot edit is reported as a post ID that matches no record.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param int|string $post_id The post ID of the record, possibly as read from the request.
+	 *
+	 * @return Tribe__Events__Aggregator__Record__Abstract|WP_Error The record, or a `WP_Error` when there is none the user may edit.
+	 */
+	public function get_editable_by_post_id( $post_id ) {
+		$post_id = absint( $post_id );
+
+		/*
+		 * `get_post()` reads an empty ID as the global post, which could be an import record of its own.
+		 */
+		if ( ! $post_id ) {
+			return tribe_error( 'core:aggregator:invalid-record-object', [], [ $post_id ] );
+		}
+
+		$record = $this->get_by_post_id( $post_id );
+
+		if ( tribe_is_error( $record ) ) {
+			return $record;
+		}
+
+		if ( ! $record instanceof Tribe__Events__Aggregator__Record__Abstract || ! current_user_can( 'edit_post', $record->id ) ) {
+			return tribe_error( 'core:aggregator:invalid-record-object', [], [ $post_id ] );
+		}
+
+		return $record;
+	}
+
+	/**
 	 * Ensures a scheduled import record ID is valid for an edit request and that the current user may update it.
 	 *
 	 * @since 6.15.19
@@ -571,6 +605,54 @@ class Tribe__Events__Aggregator__Records {
 		}
 
 		return $this->get_by_origin( $post->post_mime_type, $post );
+	}
+
+	/**
+	 * Returns the Record object for the given import ID, when the current user may edit it.
+	 *
+	 * The Event Aggregator service gives every preview of the same source and settings the same
+	 * import ID, so records of several users can share one. The current user's own record is
+	 * returned first; only when they have none is the newest record with that ID considered.
+	 *
+	 * A record the current user cannot edit, or whose origin is not the expected one, is reported
+	 * as an import ID that matches no record.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param string|int  $import_id Import ID of the aggregator import.
+	 * @param string|null $origin    Origin the record is expected to have; `null` accepts any origin.
+	 *
+	 * @return Tribe__Events__Aggregator__Record__Abstract|WP_Error The record, or a `WP_Error` when there is none the user may edit.
+	 */
+	public function get_editable_by_import_id( $import_id, ?string $origin = null ) {
+		// The ID breaks a tie between records created in the same second.
+		$newest_first = [
+			'orderby' => [
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			],
+		];
+		$user_id      = get_current_user_id();
+		$record       = $user_id
+			? $this->get_by_import_id( $import_id, $newest_first + [ 'author' => $user_id ] )
+			: null;
+
+		if ( null === $record || tribe_is_error( $record ) ) {
+			$record = $this->get_by_import_id( $import_id, $newest_first );
+		}
+
+		if ( tribe_is_error( $record ) ) {
+			return $record;
+		}
+
+		$is_editable     = current_user_can( 'edit_post', $record->id );
+		$has_same_origin = null === $origin || $origin === $record->origin;
+
+		if ( ! $is_editable || ! $has_same_origin ) {
+			return tribe_error( 'core:aggregator:invalid-import-id', [], [ $import_id ] );
+		}
+
+		return $record;
 	}
 
 	/**
@@ -729,6 +811,7 @@ class Tribe__Events__Aggregator__Records {
 	 * Start the import process.
 	 *
 	 * @since 4.3.0
+	 * @since 6.18.7 Pick the record whose hash matches the callback's key, as records can share an import ID.
 	 *
 	 * @return null
 	 */
@@ -739,13 +822,30 @@ class Tribe__Events__Aggregator__Records {
 		// Then we convert the json string to a stdClass().
 		$request = json_decode( $json, true );
 
+		/*
+		 * The service callback is authenticated by this key, not a nonce. It is compared with the
+		 * stored hash as is: sanitizing could alter the generated hash it must match.
+		 */
+		$key = isset( $_GET['key'] ) && is_string( $_GET['key'] ) ? wp_unslash( $_GET['key'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
 		// Empty Required Variables.
-		if ( empty( $_GET['key'] ) || empty( $request ) || empty( $request['data'] ) || empty( $request['data']['import_id'] ) ) {
+		if ( '' === $key || empty( $request ) || empty( $request['data'] ) || empty( $request['data']['import_id'] ) ) {
 			return wp_send_json_error();
 		}
 
 		$import_id = $request['data']['import_id'];
-		$record = $this->get_by_import_id( $import_id );
+		// Records of several users can share an import ID, so the callback's key picks the one it was sent for.
+		$record = $this->get_by_import_id(
+			$import_id,
+			[
+				'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Narrows a lookup already limited to one import ID.
+					[
+						'key'   => $this->prefix_meta( 'hash' ),
+						'value' => $key,
+					],
+				],
+			]
+		);
 
 		// We received an Invalid Import ID.
 		if ( tribe_is_error( $record ) ) {
@@ -753,7 +853,7 @@ class Tribe__Events__Aggregator__Records {
 		}
 
 		// Verify if Hash matches sent Key.
-		if ( ! isset( $record->meta['hash'] ) || $record->meta['hash'] !== $_GET['key'] ) {
+		if ( ! isset( $record->meta['hash'] ) || $record->meta['hash'] !== $key ) {
 			return wp_send_json_error();
 		}
 

@@ -1,12 +1,8 @@
 <?php
-$record = new stdClass;
+$record = Tribe__Events__Aggregator__Records::instance()->get_editable_by_post_id( tec_get_request_var( 'id', 0 ) );
 
-if ( ! empty( $_GET['id'] ) ) {
-	$get_record = Tribe__Events__Aggregator__Records::instance()->get_by_post_id( (int) $_GET['id'] );
-
-	if ( ! tribe_is_error( $get_record ) ) {
-		$record = $get_record;
-	}
+if ( tribe_is_error( $record ) ) {
+	return;
 }
 
 $aggregator_action = 'edit';

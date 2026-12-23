@@ -54,6 +54,8 @@ class Start_Date_UTC extends Validator {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @since 6.18.7 Compares the UTC dates in UTC.
 	 */
 	public function validate( Model $model, $name, $value ) {
 
@@ -85,7 +87,13 @@ class Start_Date_UTC extends Validator {
 			return false;
 		}
 
-		if ( ! $model->end_date_utc || $this->range_dates->compare( $model->start_date_utc, $model->end_date_utc ) ) {
+		if ( ! $model->end_date_utc ) {
+			return true;
+		}
+
+		$utc = Timezones::build_timezone_object( 'UTC' );
+
+		if ( $this->range_dates->compare( Dates::build_date_object( $model->start_date_utc, $utc ), Dates::build_date_object( $model->end_date_utc, $utc ) ) ) {
 			return true;
 		}
 

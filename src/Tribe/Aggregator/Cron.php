@@ -310,6 +310,7 @@ class Tribe__Events__Aggregator__Cron {
 	 * Checks if any Child Record needs to be created, this will run on the Cron every 15m
 	 *
 	 * @since  4.3
+	 * @since 6.18.7 Logged a failed queue creation by the service's error code and message instead of its whole reply.
 	 * @return void
 	 */
 	public function verify_child_record_creation() {
@@ -393,10 +394,24 @@ class Tribe__Events__Aggregator__Cron {
 				} else {
 					$message = '';
 
+					// A failed reply carries the service's error data, which can include the import source.
 					if ( is_string( $response ) ) {
 						$message = $response;
+					} elseif ( $response instanceof WP_Error ) {
+						// The admin's message is filled with the reply data, so those values come out of the log entry.
+						$reply_data = $response->get_error_data();
+						$redactions = [];
+						foreach ( is_array( $reply_data ) ? $reply_data : [] as $value ) {
+							if ( is_scalar( $value ) && '' !== "{$value}" ) {
+								$redactions[ "{$value}" ] = '[redacted]';
+							}
+						}
+
+						// strtr() matches the longest value first, so overlapping values leave no tail behind.
+						$message = $response->get_error_code() . ': ' . strtr( $response->get_error_message(), $redactions );
 					} elseif ( is_object( $response ) || is_array( $response ) ) {
-						$message = json_encode( $response );
+						$reply_message = Tribe__Utils__Array::get( $response, 'message', '' );
+						$message       = is_scalar( $reply_message ) ? "{$reply_message}" : '';
 					}
 
 					tribe( 'logger' )->log_debug( 'Could not create Queue on Service, message is ' . $message, 'EA Cron' );

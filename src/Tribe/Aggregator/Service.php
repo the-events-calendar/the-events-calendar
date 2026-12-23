@@ -289,6 +289,8 @@ class Tribe__Events__Aggregator__Service {
 	 * Performs a POST request against the Event Aggregator service
 	 *
 	 * @since 6.18.1 Moved the transport-error check ahead of the response-code read and added distinct handling for a blocked (403) response.
+	 * @since 6.18.7 Applied the `tribe_aggregator_connection_timeout` filter and its 60 second default, and reported the error message an error response carries.
+	 * @since 6.18.7 Replaced the license key in a transport error's messages before logging and returning it.
 	 *
 	 * @param string $endpoint Endpoint for the Event Aggregator service.
 	 * @param array  $data     Parameters to send to the endpoint.
@@ -309,9 +311,13 @@ class Tribe__Events__Aggregator__Service {
 			$args = $data;
 		}
 
-		// if not timeout was set we pass it as 15 seconds
+		/*
+		 * Eventbrite syncs routinely take longer than 15 seconds on the service side, so a POST
+		 * gets the same default and filter as a GET instead of a fixed timeout of its own.
+		 */
 		if ( ! isset( $args['timeout'] ) ) {
-			$args['timeout'] = 15;
+			/** This filter is documented in Tribe__Events__Aggregator__Service::get(). */
+			$args['timeout'] = absint( apply_filters( 'tribe_aggregator_connection_timeout', 60 ) );
 		}
 
 		$response = $this->requests->post( esc_url_raw( $url ), $args );
@@ -322,6 +328,8 @@ class Tribe__Events__Aggregator__Service {
 		 * otherwise yield `0` and get reported as a generic server-side problem.
 		 */
 		if ( is_wp_error( $response ) ) {
+			$response = $this->redact_license_key( $response );
+
 			tribe( 'logger' )->log_debug(
 				'Request failed during the creation: ' . $response->get_error_message(),
 				'EA Service'
@@ -344,10 +352,23 @@ class Tribe__Events__Aggregator__Service {
 		// we know it is not a 403 at this point.
 		if ( $code >= 300 || $code < 200 ) {
 			tribe( 'logger' )->log_debug( "Invalid response code: {$code} - during the creation.", 'EA Service' );
-			return new WP_Error(
-				'core:aggregator:bad-response',
-				esc_html__( 'There may be an issue with the Event Aggregator server. Please try your import again later.', 'the-events-calendar' )
-			);
+
+			/*
+			 * The service often explains a failure in the body of the error response, as with an
+			 * Eventbrite paid ticket that has no payment type: show that instead of the generic notice.
+			 * Read `data.error` first: when the reason is not a known message code, the service's
+			 * `message` reads "Unknown message: <reason>".
+			 */
+			$body    = json_decode( wp_remote_retrieve_body( $response ) );
+			$message = __( 'There may be an issue with the Event Aggregator server. Please try your import again later.', 'the-events-calendar' );
+
+			if ( ! empty( $body->data->error ) && is_string( $body->data->error ) ) {
+				$message = $body->data->error;
+			} elseif ( ! empty( $body->message ) && is_string( $body->message ) ) {
+				$message = $body->message;
+			}
+
+			return new WP_Error( 'core:aggregator:bad-response', esc_html( $message ) );
 		}
 
 		$json = json_decode( wp_remote_retrieve_body( $response ) );
@@ -664,13 +685,16 @@ class Tribe__Events__Aggregator__Service {
 	/**
 	 * Returns a service message based on key
 	 *
+	 * @since 4.3.1
+	 * @since 6.18.7 The default message and each scalar argument are HTML-escaped.
+	 *
 	 * @param string $key     Service Message index
 	 * @param array  $args    An array of arguments that will be fed to a `sprintf` like function to replace
 	 *                        placeholders.
 	 * @param string $default A default message that should be returned should the message code not be found; defaults
 	 *                        to the unknown message.
 	 *
-	 * @return string
+	 * @return string The message; the default and the scalar arguments are HTML-escaped.
 	 */
 	public function get_service_message( $key, $args = [], $default = null ) {
 		if ( empty( $this->service_messages[ $key ] ) ) {
@@ -681,12 +705,22 @@ class Tribe__Events__Aggregator__Service {
 				return $error->get_error_message();
 			}
 
-			// Use default message if set.
+			// The default is the text the Event Aggregator service sent for a code this plugin does not know.
 			if ( null !== $default ) {
-				return $default;
+				return esc_html( $default );
 			}
 
 			return $this->get_unknow_message();
+		}
+
+		// The arguments can be data the Event Aggregator service sent, as with `get_error_data()`.
+		if ( is_array( $args ) ) {
+			$args = array_map(
+				static function ( $arg ) {
+					return is_scalar( $arg ) ? esc_html( $arg ) : $arg;
+				},
+				$args
+			);
 		}
 
 		return vsprintf( $this->service_messages[ $key ], $args );
@@ -1134,5 +1168,34 @@ class Tribe__Events__Aggregator__Service {
 		}
 
 		return $response;
+	}
+
+	/**
+	 * Replaces the license key in the messages of a request error.
+	 *
+	 * Every Event Aggregator URL carries the license key in its `key` query argument,
+	 * and a transport error message can repeat that URL.
+	 * The value stops at whitespace, `&`, `#`, quotes and angle brackets, so a URL inside markup keeps its markup.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param WP_Error $error The request error.
+	 *
+	 * @return WP_Error The error with the same codes and data, and the key values replaced.
+	 */
+	private function redact_license_key( WP_Error $error ) {
+		$redacted = new WP_Error();
+
+		foreach ( $error->get_error_codes() as $code ) {
+			foreach ( $error->get_error_messages( $code ) as $message ) {
+				$redacted->add( $code, preg_replace( '/([?&;]key=)[^&\s#"\'<>]+/i', '$1[redacted]', $message ) );
+			}
+
+			foreach ( $error->get_all_error_data( $code ) as $data ) {
+				$redacted->add_data( $data, $code );
+			}
+		}
+
+		return $redacted;
 	}
 }

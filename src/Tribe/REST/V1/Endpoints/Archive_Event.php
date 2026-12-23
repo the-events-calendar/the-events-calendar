@@ -55,6 +55,8 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Event
 	 *
 	 * @since 6.17.2 Added validation for post_parent parameter.
 	 * @since 6.17.3.1 Constrained the query to the posts readable by the current user.
+	 * @since 6.18.7 Let a search match the password-protected events whose password the request carries, and kept
+	 *            that password in the page URLs of the response.
 	 *
 	 * @param WP_REST_Request $request
 	 *
@@ -227,6 +229,14 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Event
 		$cache     = tribe( 'cache' );
 		$cache_key = 'rest_get_events_data_' . get_current_user_id() . '_' . wp_json_encode( $args );
 
+		// The route declares no `password` argument, so the value can arrive as an array, which no post password matches.
+		$search_password = is_string( $request['password'] ) ? $request['password'] : '';
+
+		// The password changes which events a search returns.
+		if ( '' !== $search_password ) {
+			$cache_key .= '_' . md5( $search_password );
+		}
+
 		$data = $cache->get( $cache_key, 'save_post' );
 
 		if ( ! is_array( $data ) ) {
@@ -250,6 +260,7 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Event
 			$restrict_to_readable = ! $this->can_read_others_posts();
 
 			if ( $restrict_to_readable ) {
+				$this->search_password = $search_password;
 				$this->restrict_queries_to_readable_posts();
 			}
 
@@ -266,6 +277,15 @@ class Tribe__Events__REST__V1__Endpoints__Archive_Event
 
 			if ( $restrict_to_readable ) {
 				$this->unrestrict_queries_to_readable_posts();
+				$this->search_password = '';
+			}
+
+			/*
+			 * Without the password the next and previous pages would not match the events this one counted.
+			 * It can only change a restricted search, and `add_query_arg()` leaves a new value unencoded.
+			 */
+			if ( $restrict_to_readable && '' !== $search_password && ! empty( $args['s'] ) ) {
+				$data['rest_url'] = add_query_arg( 'password', rawurlencode( $search_password ), $data['rest_url'] );
 			}
 
 			if ( empty( $events ) && (int) $page > 1 ) {

@@ -4,19 +4,19 @@
 	 * Calendar Body
 	 * ----------------------------------------------------------------------------- */
 
-	.tribe-events-calendar-month__body {
-
-		.tribe-common--breakpoint-medium& {
-			border-top: 1px solid var(--tec-color-border-secondary-month-grid);
-		}
-	}
-
 	.tribe-events-calendar-month__week {
 		display: grid;
 		grid-template-columns: repeat(7, 1fr);
 
 		.tribe-common--breakpoint-medium& {
 			border-left: 1px solid var(--tec-color-border-secondary-month-grid);
+		}
+	}
+
+	.tribe-events-calendar-month__week:first-child {
+
+		.tribe-common--breakpoint-medium& {
+			border-top: 1px solid var(--tec-color-border-secondary-month-grid);
 		}
 	}
 }

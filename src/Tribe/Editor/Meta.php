@@ -239,47 +239,108 @@ class Tribe__Events__Editor__Meta extends Tribe__Editor__Meta {
 	}
 
 	/**
-	 * Adds, triggering their updates, the UTC start and end dates to the post insertion or
-	 * update REST payload.
+	 * Writes the UTC start and end dates of an Event saved through the REST API, from its stored dates.
 	 *
 	 * @since 4.9
 	 * @since 6.18.3 Uses the stored, sanitized timezone instead of the one in the request.
+	 * @since 6.18.7 Reads the meta from any request body format, also covers a create, skips an Event with no stored
+	 *            start or end date, stores the timezone when missing, and recalculates a stored `_EventDuration`.
+	 *            Rewrites a stored date that is not in the database format, in the Event timezone even when the date
+	 *            carries another offset, and skips dates PHP cannot parse. Computes the UTC dates from the local ones, and
+	 *            moves the end on, and stores it, when the repeated hour of a clock change would make the range shorter
+	 *            than sent.
 	 *
-	 * @param             \stdClass     $post_data The post insertion/update payload.
-	 * @param \WP_REST_Request $request The current insertion or update request object.
+	 * @param \WP_Post|\stdClass $post_data The inserted or updated post.
+	 * @param \WP_REST_Request   $request   The current insertion or update request object.
 	 *
-	 * @return \stdClass The post insertion/update payload with an added `meta_input` entry if
-	 *                   the insertion/update of UTC dates is required.
+	 * @return \WP_Post|\stdClass|void The post, unchanged, when the request sends no date, the Event has no
+	 *                                  stored start or end date, or PHP cannot parse one; nothing otherwise.
 	 */
 	public function add_utc_dates( $post_data, WP_REST_Request $request ) {
-		$json_params = $request->get_json_params();
-		$meta = Tribe__Utils__Array::get( $json_params, 'meta', [] );
+		$meta = $request->get_param( 'meta' );
 
 		// No changes to start or end? No need to update UTC dates.
 		if ( ! ( isset( $meta['_EventStartDate'] ) || isset( $meta['_EventEndDate'] ) ) ) {
 			return $post_data;
 		}
 
-		$post_id         = $request->get_param( 'id' );
+		$post_id = $post_data instanceof WP_Post ? $post_data->ID : $request->get_param( 'id' );
 
 		// The meta is saved by now, so this reads the sanitized timezone rather than the one in the request.
 		$timezone_string = Tribe__Events__Timezones::get_event_timezone_string( $post_id );
 		$timezone        = Tribe__Timezones::build_timezone_object( $timezone_string );
 		$utc             = new DateTimeZone( 'UTC' );
 
-		$start_date      = get_post_meta( $post_id, '_EventStartDate', true );
-		$start_date      = Tribe__Utils__Array::get( $meta, '_EventStartDate', $start_date );
-		$end_date        = get_post_meta( $post_id, '_EventEndDate', true );
-		$end_date        = Tribe__Utils__Array::get( $meta, '_EventEndDate', $end_date );
-		$utc_start_date  = Tribe__Date_Utils::build_date_object( $start_date, $timezone )
-											->setTimezone( $utc )
-											->format( Date::DBDATETIMEFORMAT );
-		$utc_end_date    = Tribe__Date_Utils::build_date_object( $end_date, $timezone )
-											->setTimezone( $utc )
-											->format( Date::DBDATETIMEFORMAT );
+		$start_date = get_post_meta( $post_id, '_EventStartDate', true );
+		$end_date   = get_post_meta( $post_id, '_EventEndDate', true );
+
+		// A create can send one date, or none, and add the other later: there is no range to convert yet.
+		if ( ! $start_date || ! $end_date ) {
+			return $post_data;
+		}
+
+		$start_object = Tribe__Date_Utils::build_date_object( $start_date, $timezone, false );
+		$end_object   = Tribe__Date_Utils::build_date_object( $end_date, $timezone, false );
+
+		if ( ! $start_object || ! $end_object ) {
+			return $post_data;
+		}
+
+		$sent_duration = $end_object->getTimestamp() - $start_object->getTimestamp();
+
+		// PHP ignores the timezone argument for a date that carries its own offset, such as `2030-11-24T10:00:00+00:00`.
+		$start_object->setTimezone( $timezone );
+		$end_object->setTimezone( $timezone );
+
+		/*
+		 * The custom tables require each UTC date to match its local date read in the Event timezone, and PHP reads
+		 * a local time in the repeated hour of an autumn clock change at one of its two offsets only. Compute the UTC
+		 * dates the same way: a date sent at the other offset keeps its local time, and its UTC date moves by the
+		 * length of the clock change.
+		 */
+		$utc_start_object = Tribe__Date_Utils::build_date_object( $start_object->format( Date::DBDATETIMEFORMAT ), $timezone )->setTimezone( $utc );
+		$utc_end_object   = Tribe__Date_Utils::build_date_object( $end_object->format( Date::DBDATETIMEFORMAT ), $timezone )->setTimezone( $utc );
+
+		$end_moved = $sent_duration >= 0 && $utc_end_object->getTimestamp() - $utc_start_object->getTimestamp() < $sent_duration;
+
+		if ( $end_moved ) {
+			$utc_end_object = $this->get_earliest_readable_date( $utc_start_object->getTimestamp() + $sent_duration, $timezone );
+			$end_object     = ( clone $utc_end_object )->setTimezone( $timezone );
+		}
+
+		$duration = $utc_end_object->getTimestamp() - $utc_start_object->getTimestamp();
+
+		/*
+		 * The REST API stores the dates as sent, and the custom tables read them as they are stored: rewrite one
+		 * such as `11/24/2030 10:00` or `tomorrow 10:00` in the database format, and a moved end in any format.
+		 */
+		$stored_dates = [
+			'_EventStartDate' => [ $start_date, $start_object, false ],
+			'_EventEndDate'   => [ $end_date, $end_object, $end_moved ],
+		];
+
+		foreach ( $stored_dates as $meta_key => [ $stored_date, $date_object, $moved ] ) {
+			// Parsed in UTC, a date already in the database format comes back unchanged, even in a clock change gap.
+			$parsed = Tribe__Date_Utils::build_date_object( $stored_date, 'UTC' );
+
+			if ( $moved || $parsed->format( Date::DBDATETIMEFORMAT ) !== $stored_date ) {
+				update_post_meta( $post_id, $meta_key, $date_object->format( Date::DBDATETIMEFORMAT ) );
+			}
+		}
+
+		$utc_start_date = $utc_start_object->format( Date::DBDATETIMEFORMAT );
+		$utc_end_date   = $utc_end_object->format( Date::DBDATETIMEFORMAT );
 
 		update_post_meta( $post_id, '_EventStartDateUTC', $utc_start_date );
 		update_post_meta( $post_id, '_EventEndDateUTC', $utc_end_date );
+
+		if ( ! get_post_meta( $post_id, '_EventTimezone', true ) ) {
+			update_post_meta( $post_id, '_EventTimezone', $timezone_string );
+		}
+
+		if ( $duration >= 0 && metadata_exists( 'post', $post_id, '_EventDuration' ) ) {
+			update_post_meta( $post_id, '_EventDuration', $duration );
+		}
 	}
 
 	/**
@@ -313,5 +374,32 @@ class Tribe__Events__Editor__Meta extends Tribe__Editor__Meta {
 		tribe( 'tec.linked-posts' )->prune_invalid_linked_posts( $post->ID, $this->links_before_save[ $post->ID ] ?? [] );
 
 		unset( $this->links_before_save[ $post->ID ] );
+	}
+
+	/**
+	 * Gets the earliest date, from a time on, whose local time in a timezone reads back to it.
+	 *
+	 * @since 6.18.7
+	 *
+	 * @param int          $timestamp The time the date cannot be before.
+	 * @param DateTimeZone $timezone  The timezone the local time is read in.
+	 *
+	 * @return DateTime The date, in UTC.
+	 */
+	private function get_earliest_readable_date( int $timestamp, DateTimeZone $timezone ): DateTime {
+		$date      = new DateTime( '@' . $timestamp );
+		$local     = ( clone $date )->setTimezone( $timezone )->format( Date::DBDATETIMEFORMAT );
+		$read_back = Tribe__Date_Utils::build_date_object( $local, $timezone );
+
+		// Read at the later offset of a repeated hour, the local time gives a later date, which reads back to itself.
+		if ( $read_back->getTimestamp() >= $timestamp ) {
+			return $read_back->setTimezone( new DateTimeZone( 'UTC' ) );
+		}
+
+		// Read at the earlier offset, no time at the later one reads back: take the first one after the repeated hour.
+		$transitions  = $timezone->getTransitions( $read_back->getTimestamp(), $timestamp + 1 );
+		$clock_change = end( $transitions );
+
+		return $date->setTimestamp( $clock_change['ts'] + $transitions[0]['offset'] - $clock_change['offset'] );
 	}
 }

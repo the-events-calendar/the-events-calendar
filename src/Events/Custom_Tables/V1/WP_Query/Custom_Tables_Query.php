@@ -238,7 +238,7 @@ class Custom_Tables_Query extends WP_Query {
 		if ( $this->wp_query instanceof WP_Query ) {
 			if ( $set_found_rows ) {
 				/*
-				 * Avoid `SELECT FOUND_ROWS()` running twice. See #ECP-1360.
+				 * Avoid `SELECT FOUND_ROWS()` running twice.
 				 * The filter only unhooks when it runs, so it is added only when the `WP_Query` will run
 				 * its found rows query: with pre-filled posts, `WP_Query` counts them for `ids` and
 				 * `id=>parent` fields only, and runs the query only when the posts are paginated.

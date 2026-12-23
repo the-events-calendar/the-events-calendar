@@ -218,6 +218,8 @@ class Process_Worker {
 	 * Processes an Event migration.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 The message of an unexpected exception is stored in the failure report as text, and the message of an
+	 *            expected one is stored as-is.
 	 *
 	 * @param int  $post_id The post ID of the Event to migrate.
 	 * @param bool $dry_run Whether the migration should commit or just preview
@@ -350,7 +352,9 @@ class Process_Worker {
 			if ( $this->dry_run ) {
 				$this->after_dry_run( $post_id );
 			}
+			// The message is complete: pass it as an argument, so a `%` in an event title is not read as a format.
 			$this->event_report->migration_failed( 'expected-exception', [
+				'%s',
 				$e->getMessage(),
 			] );
 		} catch ( \Throwable $e ) {
@@ -360,7 +364,7 @@ class Process_Worker {
 			}
 			$this->event_report->migration_failed( 'exception', [
 				$this->get_event_link_markup( $this->event_report->source_event_post->ID ),
-				$e->getMessage(),
+				esc_html( $e->getMessage() ),
 				'<a target="_blank" href="https://evnt.is/migrationhelp">',
 				'</a>'
 			] );
@@ -378,7 +382,7 @@ class Process_Worker {
 
 			$this->event_report->migration_failed( 'exception', [
 				$this->get_event_link_markup( $this->event_report->source_event_post->ID ),
-				$e->getMessage(),
+				esc_html( $e->getMessage() ),
 				'<a target="_blank" href="https://evnt.is/migrationhelp">',
 				'</a>'
 			] );
@@ -719,6 +723,7 @@ class Process_Worker {
 	 * the migration process.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 The captured output is stored in the failure report as text.
 	 *
 	 * @param string $buffer A string buffer that will contain all the output
 	 *                       produced by the PHP code before the `die` or `exit`
@@ -744,10 +749,13 @@ class Process_Worker {
 		 */
 		$trimmed_buffer = substr( $buffer, 0, 1024 );
 
+		// The byte cut can split a multibyte character, and `esc_html()` empties a string with invalid UTF-8.
+		$trimmed_buffer = wp_check_invalid_utf8( $trimmed_buffer, true );
+
 		// If we're here, some code called `die` or `exit`.
 		$this->event_report->migration_failed( 'exit', [
 			$event_link_markup,
-			$trimmed_buffer,
+			esc_html( $trimmed_buffer ),
 			'<a target="_blank" href="https://evnt.is/migrationhelp">',
 			'</a>'
 		] );

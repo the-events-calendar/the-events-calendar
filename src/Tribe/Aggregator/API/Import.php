@@ -55,7 +55,11 @@ class Tribe__Events__Aggregator__API__Import extends Tribe__Events__Aggregator__
 	/**
 	 * Gets the status (and possibly the results) of an import
 	 *
+	 * @since 4.3
+	 * @since 6.18.7 A message or warning sent without a code is returned HTML-escaped.
+	 *
 	 * @param string $import_id Event Aggregator import id
+	 * @param array  $data      Optional. Extra arguments sent with the request to the service.
 	 *
 	 * @return stdClass|WP_Error A class containing the service response or a WP_Error if the service could not be reached.
 	 */
@@ -84,6 +88,13 @@ class Tribe__Events__Aggregator__API__Import extends Tribe__Events__Aggregator__
 			$default           = ! empty( $response->message ) ? $response->message : $this->service->get_unknown_message();
 			$message_args      = is_array( $response->data ) ? $response->data : [];
 			$response->message = $this->service->get_service_message( $response->message_code, $message_args, $default );
+		} elseif ( isset( $response->message ) && is_string( $response->message ) ) {
+			$response->message = esc_html( $response->message );
+		}
+
+		// A coded warning is localized, and escaped, by the caller through `get_service_message()`.
+		if ( empty( $response->warning_code ) && isset( $response->warning ) && is_string( $response->warning ) ) {
+			$response->warning = esc_html( $response->warning );
 		}
 
 		if ( 'success_import-complete' !== $response->message_code ) {

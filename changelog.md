@@ -1,5 +1,36 @@
 # Changelog
 
+### [6.18.7] 2026-12-21
+
+* Fix - Lengthened the wait for Event Aggregator when an event syncs to Eventbrite, as slower syncs failed to add the Eventbrite ticket, and showed the reason Event Aggregator gave for a failed sync instead of a generic server error.
+* Fix - Prevented the time dropdowns in the block editor (event start and end times, recurrence times and ticket sale times) from crashing their block when the Gutenberg plugin is active, so a time or All Day can be picked from the list again.
+* Fix - Restored the line along the top of the Month View calendar grid, which went missing on themes that do not collapse table borders, such as the default block themes.
+* Fix - Stopped an invalid Custom Tables query from hanging the request or reading and updating every row of the table.
+* Fix - Stopped Promoter's REST requests from crashing with a memory error when a plugin that logs outgoing requests, such as HTTP Requests Manager, checks the current user while the site asks the Promoter connector who the user is. [SMTNC-3082]
+* Fix - Updated the end time shown in the list view and iCal feeds after an event was shortened in the block editor or through the WordPress REST API, and listed the events created with a start and end date through that API, which were missing from both.
+* Security - Added additional permission checks to the background process that sets featured images on imported posts.
+* Security - Added additional protection to the sign-in Promoter uses to connect to the site.
+* Security - Added additional validation to the search in the REST API archives of Venues and Organizers.
+* Security - Escaped the event details and service messages shown in the Event Aggregator import preview.
+* Security - Hardened the Latest Past Events list that calendar views show when there are no upcoming events.
+* Security - Hardened the password checks of searches in the REST API archives.
+* Security - Hardened the Venue and Organizer edit screens.
+* Security - Improved how license keys and the Seating connection are stored, and added a notice when saved license keys cannot be read.
+* Security - Improved the handling of Event Aggregator imports.
+* Security - Improved the handling of Promoter connections and background processes.
+* Security - Improved the security of the connection to Promoter.
+* Security - Improved the security of the Edit Import screen under Events > Import.
+* Security - Improved the security of the Event Aggregator import screen.
+* Security - Improved the security of the Eventbrite and Meetup connection keys that Event Aggregator stores.
+* Security - Improved the security of the search in the REST API archive of Events.
+* Security - Stored the signing secrets of the Zapier, Power Automate and Promoter connections encrypted in the database once every installed plugin that bundles Common can read them.
+* Security - Strengthened the event details shown in the report of the event data storage upgrade.
+* Security - Tightened the checks the site runs before it accepts a Promoter sign-in. (CVE-2025-12127)
+* Tweak - Added a shared helper that plugins use to store sensitive settings encrypted.
+* Tweak - Added shared storage that keeps the credentials plugins declare encrypted in the database.
+* Tweak - Kept declared secrets out of the block editor configuration.
+* Language - 2 new strings added, 223 updated, 0 fuzzied, and 0 obsoleted.
+
 ### [6.18.6] 2026-12-10
 
 * Fix - Applied the events-per-page setting and date range to the events list when another plugin had already supplied the events to show, and limited it to those events.

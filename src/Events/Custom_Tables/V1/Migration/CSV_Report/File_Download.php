@@ -74,6 +74,7 @@ class File_Download {
 	 * Outputs the CSV file for the current event report.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 The HTML entities of a stored event error are decoded in the CSV.
 	 *
 	 * @param bool $should_exit Whether the downloader should exit automatically or continue.
 	 *
@@ -109,7 +110,7 @@ class File_Download {
 		foreach ( $reports as $report ) {
 			$has_error = (bool) $report->error;
 			if ( $has_error ) {
-				$message = str_replace( [ "\n", "\t" ], " ", strip_tags( $report->error ) );
+				$message = str_replace( [ "\n", "\t" ], ' ', html_entity_decode( wp_strip_all_tags( $report->error ), ENT_QUOTES, $charset ) );
 			} else {
 				$message = $report->get_migration_strategy_text();
 			}

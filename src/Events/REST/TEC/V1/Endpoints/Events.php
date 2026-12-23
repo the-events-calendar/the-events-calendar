@@ -38,6 +38,7 @@ use TEC\Events\REST\TEC\V1\Traits\With_Events_ORM;
 use TEC\Events\REST\TEC\V1\Traits\With_Transform_Organizers_And_Venues;
 use TEC\Common\REST\TEC\V1\Contracts\Tag_Interface as Tag;
 use InvalidArgumentException;
+use TEC\Common\Contracts\Repository_Interface;
 
 /**
  * Archive events endpoint for the TEC REST API V1.
@@ -450,5 +451,18 @@ class Events extends Post_Entity_Endpoint implements Readable_Endpoint, Creatabl
 		}
 
 		throw new InvalidArgumentException( sprintf( 'Invalid operation: %s', $operation ) );
+	}
+
+	/**
+	 * Returns the ORM the Events are read with.
+	 *
+	 * Overrides the `Read_Archive_Response` default.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @return Repository_Interface The ORM to read the Events with.
+	 */
+	private function get_archive_read_orm(): Repository_Interface {
+		return $this->get_events_read_orm();
 	}
 }

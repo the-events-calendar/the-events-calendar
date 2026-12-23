@@ -170,15 +170,19 @@ class Latest_Past_View extends List_View {
 
 	/**
 	 * @since 6.17.0 Made $context argument explicity nullable.
+	 * @since 6.18.7 Bounded the number of events fetched like every other View's.
 	 *
 	 * {@inheritDoc}
+	 *
+	 * @param Tribe__Context|null $context A context to use to setup the args, or `null` to use the View Context.
 	 */
 	protected function setup_repository_args( ?Tribe__Context $context = null ) {
 		$this->repository = tribe_events();
 		$context        ??= $this->context;
 		$args             = parent::setup_repository_args( $context );
 
-		$args['posts_per_page'] = $this->context->get( 'latest_past_per_page', 3 );
+		// Not read through the `events_per_page` key, so the filters on that key do not change the Latest Past size.
+		$args['posts_per_page'] = $this->bound_events_per_page( $context->get( 'latest_past_per_page', 3 ) );
 		$args['order_by']       = 'event_date';
 		$args['order']          = 'DESC';
 		$args['ends_before']    = tribe_beginning_of_day( current_time( 'mysql' ) );

@@ -486,6 +486,7 @@ class Builder {
 	 * @since 6.0.0
 	 * @since 6.1.3 Integration with memoization.
 	 * @since 6.15.12 Mark $data as nullable.
+	 * @since 6.18.7 Changes nothing for a model whose primary key is invalid.
 	 *
 	 * @param array|null $data If the data is null the data of the model would be used to set an update, otherwise
 	 *                            an array of `column => value` are used to construct the series of updates to perform
@@ -547,6 +548,10 @@ class Builder {
 		];
 
 		$where = $this->get_where_clause();
+
+		if ( $this->invalid ) {
+			return false;
+		}
 
 		if ( $where !== '' ) {
 			$pieces[] = $where;
@@ -620,6 +625,7 @@ class Builder {
 	 *
 	 * @since 6.1.3 Added memoization behind a feature flag (default on).
 	 * @since 6.0.0
+	 * @since 6.18.7 Returns null for an invalid query, even when the model is memoized.
 	 *
 	 * @param mixed|array<mixed> $value  The value, or values, of the column we are looking for.
 	 * @param string|null        $column The name of the column used to compare against, primary key if not defined.
@@ -627,6 +633,10 @@ class Builder {
 	 * @return Model|null Returns a single record where if the model is found, `null` otherwise.
 	 */
 	public function find( $value, $column = null ) {
+		if ( $this->invalid ) {
+			return null;
+		}
+
 		$column ??= $this->model->primary_key_name();
 		$conf     = tribe( Configuration::class );
 
@@ -680,6 +690,7 @@ class Builder {
 	 * Get an array of models that match with the criteria provided.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Keeps the query invalid once an earlier clause made it invalid.
 	 *
 	 * @param string       $column    The column name to look for.
 	 * @param array<mixed> $in_values An array of values to test against the database.
@@ -716,6 +727,7 @@ class Builder {
 	 * Append a new "NOT IN()" clause to the builder of where clauses.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Keeps the query invalid once an earlier clause made it invalid.
 	 *
 	 * @param string       $column        The name of the column to compare against.
 	 * @param array<mixed> $not_in_values The list of values used in the comparison.
@@ -752,6 +764,7 @@ class Builder {
 	 * Prepare, sanitize and validate a list of values against the model validators.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Keeps the query invalid once an earlier clause made it invalid.
 	 *
 	 * @param string       $column      The name of the column we are validating.
 	 * @param array<mixed> $list_values An array with the values that are compared against this model column.
@@ -760,9 +773,8 @@ class Builder {
 	 *                              the validations.
 	 */
 	private function prepare_list_of_values( $column, $list_values ) {
-		$placeholders  = [];
-		$values        = [];
-		$this->invalid = false;
+		$placeholders = [];
+		$values       = [];
 
 		foreach ( $list_values as $value ) {
 			$model = $this->set_data_to_model( [ $column => $value ] );
@@ -948,6 +960,7 @@ class Builder {
 	 *
 	 * @since 6.0.0
 	 * @since 6.15.1 Create working copy to preserve original parameter value for debug_backtrace().
+	 * @since 6.18.7 Counts nothing for a model whose primary key is invalid.
 	 *
 	 * @param string|null $column_name The name of the column used for the count, '*` otherwise.
 	 *
@@ -968,12 +981,12 @@ class Builder {
 			$this->operation = $wpdb->prepare( 'SELECT COUNT(%s)', $working_column_name );
 		}
 
-		// If the query is invalid, don't return a single result.
+		$sql = $this->get_sql();
+
 		if ( $this->invalid ) {
 			return 0;
 		}
 
-		$sql             = $this->get_sql();
 		$this->queries[] = $sql;
 
 		$result = $wpdb->get_var( $sql );
@@ -1036,6 +1049,7 @@ class Builder {
 	 * Execute an EXISTS() call using the created query as subquery of the EXISTS function.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Finds nothing for a model whose primary key is invalid.
 	 * @return bool True If the query has at least 1 result available, false otherwise.
 	 */
 	public function exists() {
@@ -1047,12 +1061,11 @@ class Builder {
 
 		$this->operation = 'SELECT *';
 
-		// If the query is invalid, don't return a single result.
+		$subquery = $this->get_sql();
+
 		if ( $this->invalid ) {
 			return false;
 		}
-
-		$subquery = $this->get_sql();
 
 		$sql             = "SELECT * FROM `{$wpdb->prefix}{$this->model->table_name()}` WHERE EXISTS ($subquery)";
 		$this->queries[] = $sql;
@@ -1096,6 +1109,7 @@ class Builder {
 	 * Select all the rows that match with the query.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Returns nothing for a model whose primary key is invalid.
 	 * @return Model[]
 	 */
 	public function get() {
@@ -1103,12 +1117,12 @@ class Builder {
 
 		$this->operation = 'SELECT *';
 
-		// If the query is invalid, don't return a single result.
+		$sql = $this->get_sql();
+
 		if ( $this->invalid ) {
 			return [];
 		}
 
-		$sql             = $this->get_sql();
 		$this->queries[] = $sql;
 		$results         = [];
 
@@ -1174,6 +1188,7 @@ class Builder {
 	 * Get all the pieces of the SQL constructed to used against the DB.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Returns an empty string once the WHERE clause finds the query invalid.
 	 * @return string
 	 */
 	public function get_sql() {
@@ -1195,6 +1210,10 @@ class Builder {
 		}
 
 		$where = $this->get_where_clause();
+		if ( $this->invalid ) {
+			return '';
+		}
+
 		if ( $where !== '' ) {
 			$pieces[] = $where;
 		}
@@ -1251,6 +1270,7 @@ class Builder {
 	 * Add the available where clauses on the model.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Keeps the query invalid once an earlier clause made it invalid.
 	 *
 	 * @param string      $column   The name of the column
 	 * @param string|null $operator The operator to use against to compare or the value
@@ -1259,8 +1279,7 @@ class Builder {
 	 * @return $this
 	 */
 	public function where( $column, $operator = null, $value = null ) {
-		$this->invalid = false;
-		$where_args    = null;
+		$where_args = null;
 
 		// If only 2 arguments are provided use the second argument as the value and assume the operator is "="
 		if ( func_num_args() === 2 ) {
@@ -1524,6 +1543,7 @@ class Builder {
 	 *
 	 * @since 6.1.3 Integration with memoization.
 	 * @since 6.0.0
+	 * @since 6.18.7 Always returns the model, reset when no row is found.
 	 *
 	 * @return Model
 	 */
@@ -1538,12 +1558,14 @@ class Builder {
 		$model = $this->find( $this->model->{$pk}, $pk );
 
 		if ( $model === null ) {
-			$this->model->reset();
+			return $this->model->reset();
 		}
 
 		foreach ( $model->to_array() as $column => $value ) {
 			$this->model->{$column} = $value;
 		}
+
+		return $this->model;
 	}
 
 	/**
@@ -1639,11 +1661,19 @@ class Builder {
 	 * to support unbound fetching.
 	 *
 	 * @since 6.0.0
+	 * @since 6.18.7 Yields nothing for an invalid query.
 	 *
 	 * @return Generator<Model|array> A generator of either this Model instances or arrays, depending on
 	 *                                the selected output format.
 	 */
 	public function all() {
+		$count_sql = $this->get_count_rows_sql();
+
+		// wpdb answers an empty query with the previous query's result.
+		if ( $this->invalid ) {
+			return;
+		}
+
 		$query_offset   = (int) $this->offset;
 		$query_limit    = $this->limit ?: PHP_INT_MAX;
 		$running_offset = $query_offset;
@@ -1651,7 +1681,7 @@ class Builder {
 		global $wpdb;
 		$running_limit = $query_limit;
 		$running_tally = 0;
-		$found_rows    = (int) $wpdb->get_var( $this->get_count_rows_sql() );
+		$found_rows    = (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- get_count_rows_sql() builds it from the builder's prepared clauses.
 
 		if ( $found_rows === 0 ) {
 			// Nothing to return.
@@ -1667,6 +1697,11 @@ class Builder {
 			$running_limit  -= $this->batch_size;
 			$running_offset += $this->batch_size;
 			$batch_results   = $this->get();
+
+			if ( ! $batch_results ) {
+				return;
+			}
+
 			foreach ( $batch_results as $batch_result ) {
 				// Yields with a set key to avoid calls to `iterator_to_array` overriding the values on each pass.
 				yield $running_tally++ => $batch_result;
@@ -1800,6 +1835,7 @@ class Builder {
 	 * @see   https://dev.mysql.com/doc/refman/8.4/en/information-functions.html#function_found-rows
 	 *
 	 * @since 6.11.1
+	 * @since 6.18.7 Returns an empty string once the WHERE clause finds the query invalid.
 	 *
 	 * @return string The SQL query to fetch the number of found rows.
 	 */
@@ -1822,6 +1858,10 @@ class Builder {
 		}
 
 		$where = $this->get_where_clause();
+		if ( $this->invalid ) {
+			return '';
+		}
+
 		if ( $where !== '' ) {
 			$pieces[] = $where;
 		}

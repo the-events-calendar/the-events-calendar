@@ -40,7 +40,7 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 		const POSTTYPE            = 'tribe_events';
 		const VENUE_POST_TYPE     = 'tribe_venue';
 		const ORGANIZER_POST_TYPE = 'tribe_organizer';
-		const VERSION             = '6.18.6';
+		const VERSION             = '6.18.7';
 
 		/**
 		 * Min Pro Addon.
@@ -3216,7 +3216,33 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 		}
 
 		/**
+		 * Returns the fields a Venue or Organizer editor's meta box submitted, without the post-table ones.
+		 *
+		 * The post's own record changes through the editor's top-level fields, where WordPress applies
+		 * the user's capabilities. That covers the columns of the posts table and the three fields the
+		 * update reads the title, the content and the excerpt from. Fields other plugins add to the
+		 * meta box are kept.
+		 *
+		 * @since 6.18.7
+		 *
+		 * @param array<string,string|string[]> $data       The fields submitted under the meta box's own key.
+		 * @param string                        $name_field The field the update reads the post title from: `Venue` or `Organizer`.
+		 *
+		 * @return array<string,string|string[]> The submitted fields, without any that changes the post's own record.
+		 */
+		private function get_linked_post_editor_fields( array $data, string $name_field ): array {
+			$post_fields = array_merge(
+				Tribe__Duplicate__Post::$post_table_columns,
+				[ $name_field, 'Description', 'Excerpt' ]
+			);
+
+			return array_diff_key( $data, array_flip( $post_fields ) );
+		}
+
+		/**
 		 * Make sure the venue meta gets saved
+		 *
+		 * @since 6.18.7 Post-table fields submitted with the venue fields are no longer saved.
 		 *
 		 * @param int     $postID The venue id.
 		 * @param WP_Post $post   The post object.
@@ -3234,7 +3260,16 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 				return;
 			}
 
-			$data = stripslashes_deep( $_POST['venue'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The editor nonce is checked before save_post; sanitized on the next line, after the unslash.
+			$fields = wp_unslash( $_POST['venue'] );
+			$fields = tribe_sanitize_deep( $fields );
+
+			// The form posts a list of fields. Saving anything else would reset the map settings to their defaults.
+			if ( ! is_array( $fields ) ) {
+				return;
+			}
+
+			$data = $this->get_linked_post_editor_fields( $fields, 'Venue' );
 			/**
 			 * When a new venue is saved set the value for ShowMap and ShowMapLink if they are not present as if
 			 * a checkbox is set to false $_POST is not going to send the value and is not going to be present inside
@@ -3242,7 +3277,7 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 			 * external components like Community Plugin.
 			 */
 			$data = wp_parse_args(
-				(array) $data,
+				$data,
 				[
 					'ShowMap'     => 'false',
 					'ShowMapLink' => 'false',
@@ -3282,6 +3317,8 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 		/**
 		 * Make sure the organizer meta gets saved
 		 *
+		 * @since 6.18.7 Post-table fields submitted with the organizer fields are no longer saved.
+		 *
 		 * @param int     $postID The organizer id.
 		 * @param WP_Post $post   The post object.
 		 *
@@ -3298,7 +3335,15 @@ if ( ! class_exists( 'Tribe__Events__Main' ) ) {
 				return;
 			}
 
-			$data = stripslashes_deep( $_POST['organizer'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The editor nonce is checked before save_post; sanitized on the next line, after the unslash.
+			$fields = wp_unslash( $_POST['organizer'] );
+			$fields = tribe_sanitize_deep( $fields );
+
+			if ( ! is_array( $fields ) ) {
+				return;
+			}
+
+			$data = $this->get_linked_post_editor_fields( $fields, 'Organizer' );
 			Tribe__Events__API::updateOrganizer( $postID, $data );
 		}
 

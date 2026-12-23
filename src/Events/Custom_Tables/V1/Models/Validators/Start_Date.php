@@ -10,6 +10,7 @@
 namespace TEC\Events\Custom_Tables\V1\Models\Validators;
 
 use TEC\Events\Custom_Tables\V1\Models\Model;
+use Tribe__Date_Utils as Dates;
 
 /**
  * Class Start_Date_UTC
@@ -36,6 +37,8 @@ class Start_Date extends Validator {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @since 6.18.7 Compares the dates in the Event timezone.
 	 */
 	public function validate( Model $model, $name, $value ) {
 
@@ -55,7 +58,11 @@ class Start_Date extends Validator {
 			return true;
 		}
 
-		if ( $this->range_dates->compare( $model->start_date, $model->end_date ) ) {
+		$timezone = $this->range_dates->get_model_timezone( $model );
+		$start    = Dates::build_date_object( $model->start_date, $timezone );
+		$end      = Dates::build_date_object( $model->end_date, $timezone );
+
+		if ( $this->range_dates->compare( $start, $end ) ) {
 			return true;
 		}
 

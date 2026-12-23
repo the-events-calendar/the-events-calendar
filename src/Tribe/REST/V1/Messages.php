@@ -111,6 +111,11 @@ class Tribe__Events__REST__V1__Messages implements Tribe__REST__Messages_Interfa
 				"The 'search' parameter must be a string",
 				'the-events-calendar'
 			),
+			/* translators: %1$d: maximum number of characters, %2$d: maximum number of words, %3$d: minimum characters in a word. */
+			'archive-bad-search-terms'         => __(
+				'The \'search\' parameter must be at most %1$d characters long and contain between 1 and %2$d words of at least %3$d letters or numbers',
+				'the-events-calendar'
+			),
 			'term-archive-page-not-found'      => __(
 				'The requested event term archive page does not exist',
 				'the-events-calendar'

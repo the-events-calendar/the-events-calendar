@@ -33,6 +33,7 @@ use TEC\Common\REST\TEC\V1\Traits\Delete_Entity_Response;
 use TEC\Common\REST\TEC\V1\Traits\Read_Entity_Response;
 use TEC\Common\REST\TEC\V1\Contracts\Tag_Interface as Tag;
 use InvalidArgumentException;
+use TEC\Common\Contracts\Repository_Interface;
 use TEC\Events\Custom_Tables\V1\Models\Occurrence;
 use WP_REST_Request;
 
@@ -405,5 +406,18 @@ class Event extends Post_Entity_Endpoint implements RUD_Endpoint {
 	 */
 	private function get_entity_post_id( int $id ): int {
 		return absint( Occurrence::normalize_id( $id ) ) ?: $id;
+	}
+
+	/**
+	 * Returns the ORM the Event is read with.
+	 *
+	 * Overrides the `Read_Entity_Response` default.
+	 *
+	 * @since 6.18.6
+	 *
+	 * @return Repository_Interface The ORM to read the Event with.
+	 */
+	private function get_entity_read_orm(): Repository_Interface {
+		return $this->get_events_read_orm();
 	}
 }

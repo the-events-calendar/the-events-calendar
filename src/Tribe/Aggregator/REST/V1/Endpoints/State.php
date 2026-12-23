@@ -7,18 +7,21 @@ class Tribe__Events__Aggregator__REST__V1__Endpoints__State
 	/**
 	 * Handles POST requests on the endpoint.
 	 *
+	 * @since 6.18.7 Update the pending record that expects the request's batch hash, as records can share an import ID.
+	 *
 	 * @param WP_REST_Request $request
 	 * @param bool            $return_id Whether the created post ID should be returned or the full response object.
 	 *
 	 * @return WP_Error|WP_REST_Response|int An array containing the data on success or a WP_Error instance on failure.
 	 */
 	public function create( WP_REST_Request $request, $return_id = false ) {
-		/** @var Tribe__Events__Aggregator__Records $records */
-		$records = tribe( 'events-aggregator.records' );
+		/** @var Tribe__Events__Aggregator__Record__Abstract $record */
+		$record = $this->get_pending_record_by_batch_hash( $request['import_id'], $request['batch_hash'] );
 
-		/** @var Tribe__Events__Aggregator__Record__Abstract $record */
-		/** @var Tribe__Events__Aggregator__Record__Abstract $record */
-		$record = $records->get_by_import_id( $request['import_id'], [ 'post_status' => Tribe__Events__Aggregator__Records::$status->pending ] );
+		// A concurrent request can rotate the batch hash between the validation and this lookup.
+		if ( is_wp_error( $record ) ) {
+			return $record;
+		}
 
 		$status = $request['status'];
 
