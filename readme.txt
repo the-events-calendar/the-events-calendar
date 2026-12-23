@@ -3,7 +3,7 @@
 Contributors: theeventscalendar, stellarwp, nexcess, bordoni, deblynprado, dpantazis, filipecouto, jehromegriffiths1, jentheo, larodiel, leahkoerper, sdokus, vicskf
 Tags: events, calendar, event, schedule, organizer
 Donate link: https://evnt.is/29
-Stable tag: 6.18.7
+Stable tag: 6.18.7.1
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -238,6 +238,10 @@ Previous versions of The Events Calendar are not cross-compatible with 6.X add-o
 Remember to always make a backup of your database and files before updating!
 
 == Changelog ==
+
+= [6.18.7.1] 2026-12-23 =
+
+* Security - Hardened how Event Aggregator saves and reads the events selected for an import.
 
 = [6.18.7] 2026-12-21 =
 

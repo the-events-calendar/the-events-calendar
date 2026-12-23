@@ -2357,7 +2357,7 @@ abstract class Tribe__Events__Aggregator__Record__Abstract { //phpcs:ignore TEC.
 			return $import_data;
 		}
 
-		$selected_ids = maybe_unserialize( $this->meta['ids_to_import'] );
+		$selected_ids = is_array( $this->meta['ids_to_import'] ) ? $this->meta['ids_to_import'] : [];
 
 		$selected = [];
 

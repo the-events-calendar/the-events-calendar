@@ -1,5 +1,9 @@
 # Changelog
 
+### [6.18.7.1] 2026-12-23
+
+* Security - Hardened how Event Aggregator saves and reads the events selected for an import.
+
 ### [6.18.7] 2026-12-21
 
 * Fix - Lengthened the wait for Event Aggregator when an event syncs to Eventbrite, as slower syncs failed to add the Eventbrite ticket, and showed the reason Event Aggregator gave for a failed sync instead of a generic server error.

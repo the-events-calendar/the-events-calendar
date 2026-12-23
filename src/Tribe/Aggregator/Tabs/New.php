@@ -185,7 +185,9 @@ class Tribe__Events__Aggregator__Tabs__New extends Tribe__Events__Aggregator__Ta
 		// category if there is one, so setting it to null is ok here
 		$record->update_meta( 'category', empty( $data['category'] ) ? null : $data['category'] );
 		$record->update_meta( 'post_status', $data['post_status'] );
-		$record->update_meta( 'ids_to_import', empty( $data['selected_rows'] ) ? 'all' : json_decode( stripslashes( $data['selected_rows'] ) ) );
+		// The import form sends a JSON list of the selected events' IDs, or "all".
+		$selected_ids = is_string( $data['selected_rows'] ?? null ) ? json_decode( stripslashes( $data['selected_rows'] ), true ) : null;
+		$record->update_meta( 'ids_to_import', is_array( $selected_ids ) ? $selected_ids : 'all' );
 
 		/**
 		 * Allow hooking into the import record saving process.

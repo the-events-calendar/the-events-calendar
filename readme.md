@@ -98,63 +98,64 @@ The below will work only once the `stellarwp/skills-se` becomes public.
 
 ## Running the tests
 
-PHP tests are Codeception + wp-browser suites run inside Docker by [slic](https://github.com/stellarwp/slic), exactly as CI does.
+PHP tests use Codeception and wp-browser inside Docker. The test project is in `tests/the-events-calendar/` at the monorepo root.
 
 ### Setup
 
-`common` is a git submodule of this plugin, but slic treats `the-events-calendar/common` as its own target: it gets its own `composer install`. Run every `slic` command from the **parent directory** that contains `the-events-calendar/`.
+Start at the monorepo root with [Slic 3](https://github.com/stellarwp/slic) on your PATH. Register this worktree's `plugins/` as its own Slic stack. The adapter gathers the root test projects and their Composer files into `plugins/_tests/`. Install dev dependencies in that target and production dependencies in common and The Events Calendar.
 
 ```bash
-# 1. Clone the plugin with its common submodule, and slic beside it.
-cd /path/to/plugins           # parent dir; slic will scan it for targets
-git clone --recursive git@github.com:the-events-calendar/the-events-calendar.git
-git clone git@github.com:stellarwp/slic.git slic
-# already cloned without --recursive?
-# (cd the-events-calendar && git submodule update --init --recursive)
+unset SLIC_STACK SLIC_BIN
+(cd plugins && slic here)
+tools/slic-adapter/gather.sh plugins
+cd plugins
+slic interactive off
+slic build-prompt off
+slic build-subdir off
 
-# 2. Point slic at this directory and quiet the prompts (CI's exact flags).
-export SLIC_BIN="$PWD/slic/slic"
-${SLIC_BIN} here
-${SLIC_BIN} interactive off
-${SLIC_BIN} build-prompt off
-${SLIC_BIN} build-subdir off
-${SLIC_BIN} xdebug off
-${SLIC_BIN} info
+slic use the-events-calendar/common
+slic composer install --no-dev
+slic use the-events-calendar
+slic composer install --no-dev
+slic use _tests
+slic composer install
 
-# 3. Install dependencies for common FIRST, then the plugin.
-${SLIC_BIN} use the-events-calendar/common
-${SLIC_BIN} composer install --no-dev
-${SLIC_BIN} use the-events-calendar
-${SLIC_BIN} composer install
-
-# 4. Start the containers.
-${SLIC_BIN} up wordpress
-${SLIC_BIN} up chrome                 # only needed by views_ui (WPWebDriver)
-${SLIC_BIN} wp theme install twentytwenty --activate
+slic up wordpress
+slic wp theme install twentytwenty --activate
 ```
 
-Two suites need an extra plugin in the WordPress container:
+`gather.sh` overlays the root `tests/` tree onto the generated `plugins/_tests/tests/` directory, so deleted or renamed files can leave stale copies. For additions and edits, run just the gather command. After deletions or renames, remove only `plugins/_tests/tests/` and gather again. This preserves the Composer installation in `plugins/_tests/vendor/` and the Slic mount at `plugins/`.
+
+Run this from the monorepo root.
 
 ```bash
-${SLIC_BIN} wp plugin install elementor        # elementor_integration
-${SLIC_BIN} wp plugin install wordpress-seo    # integrations_plugin_wordpress_seo
+rm -rf -- plugins/_tests/tests && tools/slic-adapter/gather.sh plugins
+```
+
+If you are in this worktree's `plugins/` directory, use the equivalent command there.
+
+```bash
+rm -rf -- _tests/tests && ../tools/slic-adapter/gather.sh .
+```
+
+Keep the generated `plugins/_tests/` copy out of commits. Run the following suite-specific setup from `plugins/` as needed.
+
+```bash
+slic up chrome                         # views_ui
+slic wp plugin install elementor       # elementor_integration
+slic wp plugin install wordpress-seo   # integrations_plugin_wordpress_seo
 ```
 
 ### Running a suite
 
+From `plugins/`, pass the project owner and the unprefixed suite name to the adapter. Run one suite per command. To select a file, pass its path relative to the suite directory. Append `:method` to select one test.
+
 ```bash
-${SLIC_BIN} use the-events-calendar
-${SLIC_BIN} run integration
-
-# a single file, or a single method
-${SLIC_BIN} run wpunit tests/wpunit/Tribe/Events/Event_Test.php
-${SLIC_BIN} run wpunit tests/wpunit/Tribe/Events/Event_Test.php:it_creates_an_event
-
-# filter by name across the suite
-${SLIC_BIN} run views_integration --filter=month
+../tools/slic-adapter/run.sh the-events-calendar category_colors_tec_integration Event_Category_Meta_Test.php
+../tools/slic-adapter/run.sh the-events-calendar event_status_tec_integration Tribe/Events/Event_Status/Views/Single_ViewTest.php:it_should_render_single_notice_with_no_name_or_reason
 ```
 
-Do not run all suites in one `codecept run`; WordPress globals leak between them.
+Omit the final file argument to run the entire suite.
 
 ### Suites
 
@@ -162,6 +163,7 @@ Do not run all suites in one `codecept run`; WordPress globals leak between them
 |---|---|---|
 | `aggregatorv1` | Event Aggregator v1 REST endpoints | every PR |
 | `blocks_editor_integration` | Block editor / Gutenberg blocks | every PR |
+| `category_colors_tec_integration` | Category colors feature | PR, when changed files select it |
 | `ct1_integration` | Custom Tables v1 schema and queries | every PR |
 | `ct1_migration` | CT1 migration from the legacy meta storage | every PR |
 | `ct1_multisite_integration` | CT1 under multisite | every PR |
@@ -169,10 +171,9 @@ Do not run all suites in one `codecept run`; WordPress globals leak between them
 | `deprecated` | Deprecated functions and classes still resolve | every PR |
 | `elementor_integration` | Elementor widgets (needs `elementor`) | every PR (separate workflow) |
 | `embed_calendar_integration` | Calendar embed shortcode/block | every PR |
-| `event_status` | Event status (cancelled/postponed) | every PR |
+| `event_status_tec_integration` | Event status (cancelled/postponed) | PR, when changed files select it |
 | `features` | Feature-flag layer | no |
 | `integration` | General plugin integration | every PR |
-| `integration_category_colors` | Category colors feature | every PR |
 | `integrations_plugin_wordpress_seo` | Yoast SEO compat (needs `wordpress-seo`, WP 6.9) | every PR (separate workflow) |
 | `muintegration` | Multisite integration | every PR |
 | `rest_tec_v1_integration` | `tec/v1` REST API | every PR (+ OpenAPI lint) |
@@ -189,11 +190,11 @@ Do not run all suites in one `codecept run`; WordPress globals leak between them
 | `wpml_integration` | WPML compat | no |
 | `wpunit` | Plugin unit tests | every PR |
 
-All three workflows are gated on a PHP-file-change check, so a docs-only PR runs none of them.
+The [root Tests workflow](../../.github/workflows/tests.yml) selects suites using the CI manifest and the changed files.
 
 ### How this differs from CI
 
-- CI pins WordPress with `wp core update --force --version=6.8` (6.9 for the SEO suite). Locally the container's bundled version is usually fine; add the same `wp core update` if you need to reproduce a version-specific failure.
+- CI pins the WordPress version in the [Slic action](../../.github/actions/slic-tests/action.yml). Use the same version locally when reproducing a version-specific failure.
 - CI appends `--ext DotReporter` for compact logs; skip it locally for readable output.
 - CI's ssh-agent, composer cache and `docker network prune -f` steps are runner housekeeping with no local equivalent.
-- After `rest_tec_v1_integration`, CI also runs `npm ci` and `npm run spectral -- http://localhost:8888/wp-json/tec/v1/docs/` to lint the OpenAPI doc. To reproduce: `${SLIC_BIN} wp plugin activate the-events-calendar && ${SLIC_BIN} wp rewrite structure '/%postname%/' --hard`, then run those npm commands on the host from inside `the-events-calendar/`, which is where the `package.json` lives.
+- After `rest_tec_v1_integration`, CI also lints the OpenAPI document. From `plugins/`, activate The Events Calendar with `slic wp plugin activate the-events-calendar`, set permalinks with `slic wp rewrite structure '/%postname%/' --hard`, and find the test site's URL with `slic stack info`. From `plugins/the-events-calendar/` on the host, run `npm ci` and pass the site's `/wp-json/tec/v1/docs/` URL to `npm run spectral --`.
